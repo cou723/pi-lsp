@@ -15,6 +15,7 @@ const ignorePatterns = [
   ".roo/**",
   ".windsurf/**",
   "tools/oxlint/anti-slop/**",
+  "**/dist/**",
 ];
 
 export default defineConfig({
