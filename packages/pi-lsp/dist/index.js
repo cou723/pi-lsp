@@ -48,9 +48,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/is.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/is.js
 var require_is = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/is.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/is.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.boolean = boolean;
@@ -84,9 +84,9 @@ var require_is = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/messages.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/messages.js
 var require_messages = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/messages.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/messages.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -469,9 +469,9 @@ var require_messages = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/linkedMap.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/linkedMap.js
 var require_linkedMap = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/linkedMap.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/linkedMap.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.LRUCache = exports.LinkedMap = exports.Touch = void 0;
@@ -853,9 +853,9 @@ var require_linkedMap = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/disposable.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/disposable.js
 var require_disposable = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/disposable.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/disposable.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Disposable = void 0;
@@ -871,9 +871,9 @@ var require_disposable = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/ral.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/ral.js
 var require_ral = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/ral.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/ral.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var _ral;
@@ -896,9 +896,9 @@ var require_ral = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/events.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/events.js
 var require_events = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/events.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/events.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -1033,9 +1033,9 @@ var require_events = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/cancellation.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/cancellation.js
 var require_cancellation = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/cancellation.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/cancellation.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -1162,9 +1162,9 @@ var require_cancellation = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/sharedArrayCancellation.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/sharedArrayCancellation.js
 var require_sharedArrayCancellation = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/sharedArrayCancellation.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/sharedArrayCancellation.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SharedArrayReceiverStrategy = exports.SharedArraySenderStrategy = void 0;
@@ -1241,9 +1241,9 @@ var require_sharedArrayCancellation = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/semaphore.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/semaphore.js
 var require_semaphore = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/semaphore.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/semaphore.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -1315,9 +1315,9 @@ var require_semaphore = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/messageReader.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/messageReader.js
 var require_messageReader = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/messageReader.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/messageReader.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -1557,9 +1557,9 @@ ${JSON.stringify(Object.fromEntries(headers))}`));
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/messageWriter.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/messageWriter.js
 var require_messageWriter = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/messageWriter.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/messageWriter.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -1715,9 +1715,9 @@ var require_messageWriter = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/messageBuffer.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/messageBuffer.js
 var require_messageBuffer = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/messageBuffer.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/messageBuffer.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AbstractMessageBuffer = void 0;
@@ -1866,9 +1866,9 @@ ${header}`);
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/connection.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/connection.js
 var require_connection = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/connection.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/connection.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -2256,10 +2256,11 @@ var require_connection = __commonJS({
           } finally {
             if (result instanceof Promise) {
               result.then(() => {
-                inFlight--;
-                triggerMessageQueue();
               }).catch((error) => {
                 logger.error(`Processing message queue failed: ${error.toString()}`);
+              }).finally(() => {
+                inFlight--;
+                triggerMessageQueue();
               });
             } else {
               inFlight--;
@@ -3032,9 +3033,9 @@ ${JSON.stringify(message, null, 4)}`);
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/api.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/api.js
 var require_api = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/common/api.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/common/api.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -3246,12 +3247,13 @@ var require_api = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/node/ril.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/node/ril.js
 var require_ril = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/node/ril.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/node/ril.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = __require("util");
+    var crypto_1 = __require("crypto");
     var api_1 = require_api();
     var MessageBuffer = class _MessageBuffer extends api_1.AbstractMessageBuffer {
       static emptyBuffer = Buffer.allocUnsafe(0);
@@ -3275,7 +3277,7 @@ var require_ril = __commonJS({
         if (length === void 0) {
           return buffer instanceof Buffer ? buffer : Buffer.from(buffer);
         } else {
-          return buffer instanceof Buffer ? buffer.slice(0, length) : Buffer.from(buffer, 0, length);
+          return buffer instanceof Buffer ? buffer.slice(0, length) : Buffer.from(buffer.subarray(0, length));
         }
       }
       allocNative(length) {
@@ -3342,6 +3344,9 @@ var require_ril = __commonJS({
       }
     };
     var _ril = Object.freeze({
+      crypto: Object.freeze({
+        randomUUID: () => (0, crypto_1.randomUUID)()
+      }),
       messageBuffer: Object.freeze({
         create: (encoding) => new MessageBuffer(encoding)
       }),
@@ -3404,9 +3409,9 @@ var require_ril = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/node/main.js
+// ../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/node/main.js
 var require_main = __commonJS({
-  "../../node_modules/.pnpm/vscode-jsonrpc@9.0.3/node_modules/vscode-jsonrpc/lib/node/main.js"(exports) {
+  "../../node_modules/.pnpm/vscode-jsonrpc@10.0.0/node_modules/vscode-jsonrpc/lib/node/main.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -3492,7 +3497,7 @@ var require_main = __commonJS({
         this.errorCount = 0;
         const eventEmitter = this.process;
         eventEmitter.on("error", (error) => this.fireError(error));
-        eventEmitter.on("close", () => this.fireClose);
+        eventEmitter.on("close", () => this.fireClose());
       }
       write(msg) {
         try {
@@ -3525,7 +3530,7 @@ var require_main = __commonJS({
       constructor(port) {
         super();
         this.onData = new api_1.Emitter();
-        port.on("close", () => this.fireClose);
+        port.on("close", () => this.fireClose());
         port.on("error", (error) => this.fireError(error));
         port.on("message", (message) => {
           this.onData.fire(message);
@@ -3634,6 +3639,9 @@ var require_main = __commonJS({
           resolve7({
             onConnected: () => {
               return connected;
+            },
+            close: () => {
+              server.close();
             }
           });
         });
@@ -3672,6 +3680,9 @@ var require_main = __commonJS({
             port: () => boundPort,
             onConnected: () => {
               return connected;
+            },
+            close: () => {
+              server.close();
             }
           });
         });
@@ -3706,7 +3717,7 @@ var require_main = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-types@3.18.4/node_modules/vscode-languageserver-types/lib/esm/main.js
+// ../../node_modules/.pnpm/vscode-languageserver-types@3.18.5/node_modules/vscode-languageserver-types/lib/esm/main.js
 var main_exports = {};
 __export(main_exports, {
   AnnotatedTextEdit: () => AnnotatedTextEdit,
@@ -3797,7 +3808,7 @@ __export(main_exports, {
 });
 var DocumentUri, URI, integer, uinteger, Position, Range, Location, LocationLink, Color, ColorInformation, ColorPresentation, FoldingRangeKind, FoldingRange, DiagnosticRelatedInformation, DiagnosticSeverity, DiagnosticTag, CodeDescription, Diagnostic, Command, TextEdit, ChangeAnnotation, ChangeAnnotationIdentifier, AnnotatedTextEdit, TextDocumentEdit, CreateFile, RenameFile, DeleteFile, WorkspaceEdit, TextEditChangeImpl, SnippetTextEdit, ChangeAnnotations, WorkspaceChange, TextDocumentIdentifier, VersionedTextDocumentIdentifier, OptionalVersionedTextDocumentIdentifier, LanguageKind, TextDocumentItem, MarkupKind, MarkupContent, CompletionItemKind, InsertTextFormat, CompletionItemTag, InsertReplaceEdit, InsertTextMode, ApplyKind, CompletionItemLabelDetails, CompletionItem, CompletionList, MarkedString, Hover, ParameterInformation, SignatureInformation, DocumentHighlightKind, DocumentHighlight, SymbolKind, SymbolTag, SymbolInformation, WorkspaceSymbol, DocumentSymbol, CodeActionKind, CodeActionTriggerKind, CodeActionContext, CodeActionTag, CodeAction, CodeLens, FormattingOptions, DocumentLink, SelectionRange, SemanticTokenTypes, SemanticTokenModifiers, SemanticTokens, InlineValueText, InlineValueVariableLookup, InlineValueEvaluatableExpression, InlineValueContext, InlayHintKind, InlayHintLabelPart, InlayHint, StringValue, InlineCompletionItem, InlineCompletionList, InlineCompletionTriggerKind, SelectedCompletionInfo, InlineCompletionContext, WorkspaceFolder, EOL, TextDocument, FullTextDocument, Is;
 var init_main = __esm({
-  "../../node_modules/.pnpm/vscode-languageserver-types@3.18.4/node_modules/vscode-languageserver-types/lib/esm/main.js"() {
+  "../../node_modules/.pnpm/vscode-languageserver-types@3.18.5/node_modules/vscode-languageserver-types/lib/esm/main.js"() {
     "use strict";
     (function(DocumentUri2) {
       function is(value) {
@@ -3924,7 +3935,7 @@ var init_main = __esm({
       ColorPresentation2.create = create;
       function is(value) {
         const candidate = value;
-        return Is.objectLiteral(candidate) && Is.string(candidate.label) && (Is.undefined(candidate.textEdit) || TextEdit.is(candidate)) && (Is.undefined(candidate.additionalTextEdits) || Is.typedArray(candidate.additionalTextEdits, TextEdit.is));
+        return Is.objectLiteral(candidate) && Is.string(candidate.label) && (Is.undefined(candidate.textEdit) || TextEdit.is(candidate.textEdit)) && (Is.undefined(candidate.additionalTextEdits) || Is.typedArray(candidate.additionalTextEdits, TextEdit.is));
       }
       ColorPresentation2.is = is;
     })(ColorPresentation || (ColorPresentation = {}));
@@ -3956,7 +3967,7 @@ var init_main = __esm({
       FoldingRange2.create = create;
       function is(value) {
         const candidate = value;
-        return Is.objectLiteral(candidate) && Is.uinteger(candidate.startLine) && Is.uinteger(candidate.startLine) && (Is.undefined(candidate.startCharacter) || Is.uinteger(candidate.startCharacter)) && (Is.undefined(candidate.endCharacter) || Is.uinteger(candidate.endCharacter)) && (Is.undefined(candidate.kind) || Is.string(candidate.kind));
+        return Is.objectLiteral(candidate) && Is.uinteger(candidate.startLine) && Is.uinteger(candidate.endLine) && (Is.undefined(candidate.startCharacter) || Is.uinteger(candidate.startCharacter)) && (Is.undefined(candidate.endCharacter) || Is.uinteger(candidate.endCharacter)) && (Is.undefined(candidate.kind) || Is.string(candidate.kind));
       }
       FoldingRange2.is = is;
     })(FoldingRange || (FoldingRange = {}));
@@ -5275,9 +5286,9 @@ var init_main = __esm({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/messages.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/messages.js
 var require_messages2 = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/messages.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/messages.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CM = exports.ProtocolNotificationType = exports.ProtocolNotificationType0 = exports.ProtocolRequestType = exports.ProtocolRequestType0 = exports.RegistrationType = exports.MessageDirection = void 0;
@@ -5358,9 +5369,9 @@ var require_messages2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/utils/is.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/utils/is.js
 var require_is2 = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/utils/is.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/utils/is.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.boolean = boolean;
@@ -5402,9 +5413,9 @@ var require_is2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.implementation.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.implementation.js
 var require_protocol_implementation = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.implementation.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.implementation.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ImplementationRequest = void 0;
@@ -5419,9 +5430,9 @@ var require_protocol_implementation = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.typeDefinition.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.typeDefinition.js
 var require_protocol_typeDefinition = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.typeDefinition.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.typeDefinition.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TypeDefinitionRequest = void 0;
@@ -5436,9 +5447,9 @@ var require_protocol_typeDefinition = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.workspaceFolder.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.workspaceFolder.js
 var require_protocol_workspaceFolder = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.workspaceFolder.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.workspaceFolder.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DidChangeWorkspaceFoldersNotification = exports.WorkspaceFoldersRequest = void 0;
@@ -5460,9 +5471,9 @@ var require_protocol_workspaceFolder = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.configuration.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.configuration.js
 var require_protocol_configuration = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.configuration.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.configuration.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ConfigurationRequest = void 0;
@@ -5477,9 +5488,9 @@ var require_protocol_configuration = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.colorProvider.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.colorProvider.js
 var require_protocol_colorProvider = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.colorProvider.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.colorProvider.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ColorPresentationRequest = exports.DocumentColorRequest = void 0;
@@ -5501,9 +5512,9 @@ var require_protocol_colorProvider = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.foldingRange.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.foldingRange.js
 var require_protocol_foldingRange = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.foldingRange.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.foldingRange.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.FoldingRangeRefreshRequest = exports.FoldingRangeRequest = void 0;
@@ -5525,9 +5536,9 @@ var require_protocol_foldingRange = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.declaration.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.declaration.js
 var require_protocol_declaration = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.declaration.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.declaration.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DeclarationRequest = void 0;
@@ -5542,9 +5553,9 @@ var require_protocol_declaration = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.selectionRange.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.selectionRange.js
 var require_protocol_selectionRange = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.selectionRange.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.selectionRange.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SelectionRangeRequest = void 0;
@@ -5559,9 +5570,9 @@ var require_protocol_selectionRange = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.progress.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.progress.js
 var require_protocol_progress = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.progress.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.progress.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.WorkDoneProgressCancelNotification = exports.WorkDoneProgressCreateRequest = exports.WorkDoneProgress = void 0;
@@ -5591,9 +5602,9 @@ var require_protocol_progress = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.callHierarchy.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.callHierarchy.js
 var require_protocol_callHierarchy = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.callHierarchy.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.callHierarchy.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CallHierarchyOutgoingCallsRequest = exports.CallHierarchyIncomingCallsRequest = exports.CallHierarchyPrepareRequest = void 0;
@@ -5622,9 +5633,9 @@ var require_protocol_callHierarchy = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.semanticTokens.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.semanticTokens.js
 var require_protocol_semanticTokens = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.semanticTokens.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.semanticTokens.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SemanticTokensRefreshRequest = exports.SemanticTokensRangeRequest = exports.SemanticTokensDeltaRequest = exports.SemanticTokensRequest = exports.SemanticTokensRegistrationType = exports.TokenFormat = void 0;
@@ -5672,9 +5683,9 @@ var require_protocol_semanticTokens = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.showDocument.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.showDocument.js
 var require_protocol_showDocument = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.showDocument.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.showDocument.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ShowDocumentRequest = void 0;
@@ -5689,9 +5700,9 @@ var require_protocol_showDocument = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.linkedEditingRange.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.linkedEditingRange.js
 var require_protocol_linkedEditingRange = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.linkedEditingRange.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.linkedEditingRange.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.LinkedEditingRangeRequest = void 0;
@@ -5706,9 +5717,9 @@ var require_protocol_linkedEditingRange = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.fileOperations.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.fileOperations.js
 var require_protocol_fileOperations = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.fileOperations.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.fileOperations.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.WillDeleteFilesRequest = exports.DidDeleteFilesNotification = exports.DidRenameFilesNotification = exports.WillRenameFilesRequest = exports.DidCreateFilesNotification = exports.WillCreateFilesRequest = exports.FileOperationPatternKind = void 0;
@@ -5763,9 +5774,9 @@ var require_protocol_fileOperations = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.moniker.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.moniker.js
 var require_protocol_moniker = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.moniker.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.moniker.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MonikerRequest = exports.MonikerKind = exports.UniquenessLevel = void 0;
@@ -5794,9 +5805,9 @@ var require_protocol_moniker = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.typeHierarchy.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.typeHierarchy.js
 var require_protocol_typeHierarchy = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.typeHierarchy.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.typeHierarchy.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TypeHierarchySubtypesRequest = exports.TypeHierarchySupertypesRequest = exports.TypeHierarchyPrepareRequest = void 0;
@@ -5823,9 +5834,9 @@ var require_protocol_typeHierarchy = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlineValue.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlineValue.js
 var require_protocol_inlineValue = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlineValue.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlineValue.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.InlineValueRefreshRequest = exports.InlineValueRequest = void 0;
@@ -5847,9 +5858,9 @@ var require_protocol_inlineValue = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlayHint.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlayHint.js
 var require_protocol_inlayHint = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlayHint.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlayHint.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.InlayHintRefreshRequest = exports.InlayHintResolveRequest = exports.InlayHintRequest = void 0;
@@ -5878,9 +5889,9 @@ var require_protocol_inlayHint = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.diagnostic.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.diagnostic.js
 var require_protocol_diagnostic = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.diagnostic.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.diagnostic.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -5963,9 +5974,9 @@ var require_protocol_diagnostic = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.notebook.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.notebook.js
 var require_protocol_notebook = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.notebook.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.notebook.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -6189,9 +6200,9 @@ var require_protocol_notebook = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlineCompletion.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlineCompletion.js
 var require_protocol_inlineCompletion = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlineCompletion.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.inlineCompletion.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.InlineCompletionRequest = void 0;
@@ -6206,9 +6217,9 @@ var require_protocol_inlineCompletion = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.textDocumentContent.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.textDocumentContent.js
 var require_protocol_textDocumentContent = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.textDocumentContent.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.textDocumentContent.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TextDocumentContentRefreshRequest = exports.TextDocumentContentRequest = void 0;
@@ -6229,9 +6240,9 @@ var require_protocol_textDocumentContent = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.js
 var require_protocol = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/protocol.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/protocol.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -6957,9 +6968,9 @@ var require_protocol = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/connection.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/connection.js
 var require_connection2 = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/connection.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/connection.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.createProtocolConnection = createProtocolConnection2;
@@ -6973,9 +6984,9 @@ var require_connection2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/api.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/api.js
 var require_api2 = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/common/api.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/common/api.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -7015,9 +7026,9 @@ var require_api2 = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/node/main.js
+// ../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/node/main.js
 var require_main2 = __commonJS({
-  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.4/node_modules/vscode-languageserver-protocol/lib/node/main.js"(exports) {
+  "../../node_modules/.pnpm/vscode-languageserver-protocol@3.18.5/node_modules/vscode-languageserver-protocol/lib/node/main.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -7543,9 +7554,9 @@ var require_cross_spawn = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/graceful-fs@4.2.11/node_modules/graceful-fs/polyfills.js
+// ../../node_modules/.pnpm/graceful-fs@4.2.12/node_modules/graceful-fs/polyfills.js
 var require_polyfills = __commonJS({
-  "../../node_modules/.pnpm/graceful-fs@4.2.11/node_modules/graceful-fs/polyfills.js"(exports, module) {
+  "../../node_modules/.pnpm/graceful-fs@4.2.12/node_modules/graceful-fs/polyfills.js"(exports, module) {
     var constants = __require("constants");
     var origCwd = process.cwd;
     var cwd = null;
@@ -7831,9 +7842,9 @@ var require_polyfills = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/graceful-fs@4.2.11/node_modules/graceful-fs/legacy-streams.js
+// ../../node_modules/.pnpm/graceful-fs@4.2.12/node_modules/graceful-fs/legacy-streams.js
 var require_legacy_streams = __commonJS({
-  "../../node_modules/.pnpm/graceful-fs@4.2.11/node_modules/graceful-fs/legacy-streams.js"(exports, module) {
+  "../../node_modules/.pnpm/graceful-fs@4.2.12/node_modules/graceful-fs/legacy-streams.js"(exports, module) {
     var Stream = __require("stream").Stream;
     module.exports = legacy;
     function legacy(fs) {
@@ -7927,9 +7938,9 @@ var require_legacy_streams = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/graceful-fs@4.2.11/node_modules/graceful-fs/clone.js
+// ../../node_modules/.pnpm/graceful-fs@4.2.12/node_modules/graceful-fs/clone.js
 var require_clone = __commonJS({
-  "../../node_modules/.pnpm/graceful-fs@4.2.11/node_modules/graceful-fs/clone.js"(exports, module) {
+  "../../node_modules/.pnpm/graceful-fs@4.2.12/node_modules/graceful-fs/clone.js"(exports, module) {
     "use strict";
     module.exports = clone;
     var getPrototypeOf = Object.getPrototypeOf || function(obj) {
@@ -7950,9 +7961,9 @@ var require_clone = __commonJS({
   }
 });
 
-// ../../node_modules/.pnpm/graceful-fs@4.2.11/node_modules/graceful-fs/graceful-fs.js
+// ../../node_modules/.pnpm/graceful-fs@4.2.12/node_modules/graceful-fs/graceful-fs.js
 var require_graceful_fs = __commonJS({
-  "../../node_modules/.pnpm/graceful-fs@4.2.11/node_modules/graceful-fs/graceful-fs.js"(exports, module) {
+  "../../node_modules/.pnpm/graceful-fs@4.2.12/node_modules/graceful-fs/graceful-fs.js"(exports, module) {
     var fs = __require("fs");
     var polyfills = require_polyfills();
     var legacy = require_legacy_streams();
@@ -10444,6 +10455,17 @@ function abortError(options) {
     "request cancelled"
   );
 }
+var UNREADABLE_FILE_CODES = /* @__PURE__ */ new Set([
+  "ENOENT",
+  "ENOTDIR",
+  "EISDIR",
+  "EACCES",
+  "EPERM"
+]);
+function isUnreadableDocumentError(cause) {
+  if (cause instanceof LspServerClientError) return cause.kind === "invalid_utf8";
+  return cause instanceof Error && "code" in cause && UNREADABLE_FILE_CODES.has(cause.code);
+}
 function timeoutError(options, operation) {
   return new LspServerClientError(
     "timeout",
@@ -10491,7 +10513,17 @@ var LspServerClient = class _LspServerClient {
   diagnosticWaiters = /* @__PURE__ */ new Map();
   diagnosticsRevision = 0;
   diagnosticsLimiter;
-  /** Document version of each URI whose diagnostics wait ended in silence from a push-only server. */
+  /**
+   * Diagnostics revision just before Pi last sent a held document's out-of-band change. A push
+   * from before it may describe a document's dependencies as they were, so it is only a fallback.
+   */
+  outOfBandChangeRevision = 0;
+  /** Whether the server has published diagnostics, or ended a wait in silence before it ever did. */
+  publishHistory = "unknown";
+  /**
+   * Document version of each URI whose diagnostics wait ended in silence from a push-only server,
+   * and the diagnostics revision when it did.
+   */
   silentDocumentVersions = /* @__PURE__ */ new Map();
   stderrTail = Buffer.alloc(0);
   stderrWrite = Promise.resolve();
@@ -10576,6 +10608,16 @@ var LspServerClient = class _LspServerClient {
   /** Session stderr capture path included in every client failure. */
   get stderrPath() {
     return this.options.stderrPath;
+  }
+  /**
+   * Whether this server may report document diagnostics: it answers document pulls, or it is sent
+   * document text and has not yet ended a diagnostics wait in silence without ever publishing. A
+   * push-only server that never publishes, such as a formatting-only server, is given one wait.
+   */
+  get reportsDocumentDiagnostics() {
+    if (this.documentPullRegistration() !== void 0) return true;
+    if (this.textDocumentSyncKind === import_node.TextDocumentSyncKind.None) return false;
+    return this.publishHistory !== "silent";
   }
   /** Whether a static or dynamically registered LSP method is available. */
   hasCapability(method) {
@@ -10747,6 +10789,39 @@ var LspServerClient = class _LspServerClient {
   synchronizedDocumentPaths() {
     return [...this.openDocuments.keys()].map((uri) => fileURLToPath2(uri));
   }
+  /**
+   * Re-sync every other document this server holds, so a file changed outside Pi (a shell
+   * command, codegen, or a checkout) reaches the server before `requestedUri`'s diagnostics are
+   * read. A held document Pi can no longer read is closed. Either change marks every earlier push
+   * as possibly describing a dependency's old text.
+   */
+  async resynchronizeHeldDocuments(requestedUri, signal) {
+    const heldDocuments = Array.from(this.openDocuments);
+    for (const [uri, held] of heldDocuments) {
+      if (uri === requestedUri) continue;
+      if (signal?.aborted === true) throw abortError(this.options);
+      const filePath = fileURLToPath2(uri);
+      try {
+        const current = await this.synchronizeDocument(filePath, held.languageId);
+        if (current.version !== held.version) {
+          this.markOutOfBandChange(
+            this.openDocuments.get(uri)?.synchronizedRevision ?? this.diagnosticsRevision
+          );
+        }
+      } catch (cause) {
+        if (!isUnreadableDocumentError(cause)) throw cause;
+        this.markOutOfBandChange(this.diagnosticsRevision);
+        await this.closeDocument(filePath);
+      }
+    }
+  }
+  /**
+   * Record an out-of-band change as soon as it is sent, so a concurrent request that finds the
+   * document already re-synchronized still treats earlier pushes as possibly stale.
+   */
+  markOutOfBandChange(revision) {
+    this.outOfBandChangeRevision = Math.max(this.outOfBandChangeRevision, revision);
+  }
   /** Close an open document if this client currently owns it. */
   async closeDocument(filePath) {
     const uri = pathToFileURL(resolve(filePath)).href;
@@ -10764,9 +10839,12 @@ var LspServerClient = class _LspServerClient {
    * Synchronize a document, then return fresh push or pull diagnostics for its version: a push
    * received since that version was sent (so an unchanged, already-published file answers at
    * once), otherwise a wait. A push for an earlier version never counts, so a caller that just
-   * changed a file on disk never receives diagnostics for content the server saw before.
+   * changed a file on disk never receives diagnostics for content the server saw before. Every
+   * other document the server holds is re-synchronized first, so a dependency changed outside Pi
+   * is seen before this one is answered.
    */
   async documentDiagnostics(filePath, languageId, signal) {
+    await this.resynchronizeHeldDocuments(pathToFileURL(resolve(filePath)).href, signal);
     const document = await this.synchronizeDocument(filePath, languageId);
     return this.awaitDocumentDiagnostics(document, signal);
   }
@@ -10784,28 +10862,21 @@ var LspServerClient = class _LspServerClient {
   async awaitDocumentDiagnostics(document, signal) {
     const open = this.openDocuments.get(document.uri);
     const synchronizedRevision = open?.version === document.version ? open.synchronizedRevision : this.diagnosticsRevision;
-    const published = this.currentPushDiagnostics(
-      document.uri,
-      document.version,
-      synchronizedRevision
-    );
+    const currentRevision = Math.max(synchronizedRevision, this.outOfBandChangeRevision);
+    const published = this.currentPushDiagnostics(document.uri, document.version, currentRevision);
     if (published !== void 0) {
       return { status: "fresh", source: "push", diagnostics: published };
     }
     const registration = this.documentPullRegistration();
     const pushOnly = registration === void 0;
-    if (pushOnly && this.silentDocumentVersions.get(document.uri) === document.version) {
+    const silence = this.silentDocumentVersions.get(document.uri);
+    if (pushOnly && silence?.version === document.version && silence.revision > currentRevision) {
       return this.silentWaitResult(pushOnly, true);
     }
     const attempt = new AbortController();
     const attemptSignal = signal === void 0 ? attempt.signal : AbortSignal.any([signal, attempt.signal]);
     const candidates = [
-      this.waitForPushDiagnostics(
-        document.uri,
-        document.version,
-        synchronizedRevision,
-        attemptSignal
-      )
+      this.waitForPushDiagnostics(document.uri, document.version, currentRevision, attemptSignal)
     ];
     if (registration !== void 0) {
       candidates.push(
@@ -10817,7 +10888,8 @@ var LspServerClient = class _LspServerClient {
     } catch (cause) {
       if (cause instanceof LspServerClientError) {
         if (cause.kind === "cancelled") throw cause;
-        if (cause.kind === "timeout") return this.rememberSilentWait(document, pushOnly);
+        if (cause.kind === "timeout")
+          return this.settleSilentWait(document, pushOnly, synchronizedRevision);
       }
       if (cause instanceof AggregateError) {
         const cancellation = cause.errors.find(
@@ -10827,7 +10899,7 @@ var LspServerClient = class _LspServerClient {
         if (cause.errors.length > 0 && cause.errors.every(
           (error) => error instanceof LspServerClientError && error.kind === "timeout"
         )) {
-          return this.rememberSilentWait(document, pushOnly);
+          return this.settleSilentWait(document, pushOnly, synchronizedRevision);
         }
         const clientError = cause.errors.find((error) => error instanceof LspServerClientError);
         if (clientError instanceof LspServerClientError) throw clientError;
@@ -10847,14 +10919,26 @@ var LspServerClient = class _LspServerClient {
     };
   }
   /**
-   * Report a diagnostics wait that ended in silence. A push-only server publishes nothing for a
-   * clean file, so its silence stays valid for this document version until a push, a change, a
-   * close, or a Server Instance restart; a pull-capable server's timeout may be a stalled request
-   * and is retried.
+   * Settle a diagnostics wait that ended in silence. After an out-of-band change, silence about a
+   * document means its diagnostics did not change, so the push already received for this version
+   * stands and is current again. Otherwise a push-only server publishes nothing for a clean file,
+   * so its silence stays valid for this document version until a push, a change to it or to a
+   * document it depends on, a close, or a Server Instance restart; a pull-capable server's timeout
+   * may be a stalled request and is retried.
    */
-  rememberSilentWait(document, pushOnly) {
-    if (pushOnly && this.openDocuments.get(document.uri)?.version === document.version) {
-      this.silentDocumentVersions.set(document.uri, document.version);
+  settleSilentWait(document, pushOnly, synchronizedRevision) {
+    const stillOpen = this.openDocuments.get(document.uri)?.version === document.version;
+    const standing = this.pushDiagnostics.get(document.uri);
+    if (stillOpen && standing !== void 0 && this.currentPushDiagnostics(document.uri, document.version, synchronizedRevision) !== void 0) {
+      this.pushDiagnostics.set(document.uri, { ...standing, revision: ++this.diagnosticsRevision });
+      return { status: "fresh", source: "push", diagnostics: standing.diagnostics };
+    }
+    if (pushOnly && this.publishHistory === "unknown") this.publishHistory = "silent";
+    if (pushOnly && stillOpen) {
+      this.silentDocumentVersions.set(document.uri, {
+        version: document.version,
+        revision: ++this.diagnosticsRevision
+      });
     }
     return this.silentWaitResult(pushOnly, false);
   }
@@ -10978,6 +11062,7 @@ var LspServerClient = class _LspServerClient {
   bindProtocolHandlers() {
     this.connection.onNotification(import_node.PublishDiagnosticsNotification.type, (parameters) => {
       this.diagnosticsRevision++;
+      this.publishHistory = "published";
       this.silentDocumentVersions.delete(parameters.uri);
       const state = {
         diagnostics: parameters.diagnostics,
@@ -17474,10 +17559,15 @@ var ManagerPostEditDiagnosticsRunner = class {
     return this.documentTexts;
   }
   /**
-   * Pull each path's diagnostics from every capable Server Instance. `onServerOutcomes` sees each
-   * server's outcomes as soon as it answers, before slower servers finish.
+   * Pull each path's diagnostics from every capable Server Instance: each that may report document
+   * diagnostics, push-only ones included, or with `pullServersOnly` only those that answer pulls.
+   * `onServerOutcomes` sees each server's outcomes as soon as it answers, before slower servers
+   * finish.
    */
-  async run(paths, onServerOutcomes) {
+  async run(paths, {
+    onServerOutcomes,
+    pullServersOnly = false
+  } = {}) {
     const outcomes = [];
     for (const { path } of paths) {
       const filePath = resolve6(this.session.cwd, normalizeLspFilePath(path));
@@ -17486,7 +17576,7 @@ var ManagerPostEditDiagnosticsRunner = class {
         void 0,
         {
           method: import_node3.DocumentDiagnosticRequest.method,
-          isSupportedBy: (client) => client.hasCapability(import_node3.DocumentDiagnosticRequest.method)
+          isSupportedBy: (client) => pullServersOnly ? client.hasCapability(import_node3.DocumentDiagnosticRequest.method) : client.reportsDocumentDiagnostics
         },
         async (client, route) => {
           const serverOutcomes = await this.pullServer(
@@ -17512,7 +17602,8 @@ var ManagerPostEditDiagnosticsRunner = class {
   async pullServer(client, serverId, languageId, filePath) {
     const diagnostics = await client.documentDiagnostics(filePath, languageId, this.signal);
     if (diagnostics.status === "timeout") {
-      return [{ kind: "timeout", path: filePath, serverId }];
+      if (!diagnostics.pushOnly) return [{ kind: "timeout", path: filePath, serverId }];
+      if (!client.reportsDocumentDiagnostics) return [];
     }
     if (diagnostics.diagnostics.length === 0) {
       return [{ kind: "no_diagnostics", path: filePath, serverId }];
@@ -17549,7 +17640,9 @@ async function preEditTarget(event, cwd) {
 }
 async function pullPreEditBaseline(session, target, signal, collected) {
   const runner = new ManagerPostEditDiagnosticsRunner(session, signal);
-  await runner.run([{ path: target.path }], (outcomes) => collected.push(...outcomes));
+  await runner.run([{ path: target.path }], {
+    onServerOutcomes: (outcomes) => collected.push(...outcomes)
+  });
 }
 async function scanDependentFiles(session, target, signal) {
   const read = await session.manager.runRead(
@@ -17596,7 +17689,7 @@ async function scanDependentFiles(session, target, signal) {
   };
 }
 async function pullDependentFiles(runner, files) {
-  const outcomes = (await Promise.all(files.map((path) => runner.run([{ path }])))).flat();
+  const outcomes = (await Promise.all(files.map((path) => runner.run([{ path }], { pullServersOnly: true })))).flat();
   return { outcomes, texts: runner.texts };
 }
 async function appendSessionPostEditDiagnostics(event, session, context, work) {
