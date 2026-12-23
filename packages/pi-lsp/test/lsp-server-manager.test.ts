@@ -54,7 +54,7 @@ describe("LSP server file routing", () => {
     expect(
       routeLspServersForFile(
         definitions,
-        "@/workspace/packages/app/src/source.ts",
+        "/workspace/packages/app/src/source.ts",
         "/cwd",
         ancestors,
       ),

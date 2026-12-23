@@ -3,7 +3,6 @@ import { isAbsolute, relative, sep } from "node:path";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 import { documentLines } from "./lsp-position-encoding.js";
-import { normalizeLspFilePath } from "./lsp-server-manager.js";
 import type { LspOperationName } from "./lsp-tool-contract.js";
 import { formatLspToolValue } from "./lsp-tool-output.js";
 
@@ -67,18 +66,16 @@ export interface LspTextLocation {
 
 /**
  * Display a file path relative to Pi's working directory, or absolute when it lies outside it.
- * A leading `@`, accepted in tool arguments, is ignored.
  */
 export function lspDisplayPath(cwd: string, filePath: string): string {
-  const path = normalizeLspFilePath(filePath);
-  if (!isAbsolute(path)) return path;
-  const relativePath = relative(cwd, path);
+  if (!isAbsolute(filePath)) return filePath;
+  const relativePath = relative(cwd, filePath);
   const outside =
     relativePath === "" ||
     relativePath === ".." ||
     relativePath.startsWith(`..${sep}`) ||
     isAbsolute(relativePath);
-  return outside ? path : relativePath;
+  return outside ? filePath : relativePath;
 }
 
 /** Cached source lines of files named by one result; unreadable files have none. */

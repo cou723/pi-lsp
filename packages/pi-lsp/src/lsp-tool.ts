@@ -103,7 +103,6 @@ import type {
   LspWorkspaceDiagnosticResult,
 } from "./lsp-server-client.js";
 import {
-  normalizeLspFilePath,
   type LspCapabilityRequirement,
   type LspOtherWorkspaceRoots,
   type LspServerFailure,
@@ -838,7 +837,7 @@ function lspOperationCall<TOperation extends LspOperationName>(
 }
 
 function absoluteLspFilePath(filePath: string, context: ExtensionContext): string {
-  return resolve(context.cwd, normalizeLspFilePath(filePath));
+  return resolve(context.cwd, filePath);
 }
 
 /**
@@ -2174,7 +2173,7 @@ async function executeLspOperation(
  * guideline, which Pi adds once however many LSP tools are active.
  */
 const LSP_TOOL_RULES = [
-  "Lines and characters, in arguments and results, are one-based and count Unicode code points. Paths may start with @.",
+  "Lines and characters, in arguments and results, are one-based and count Unicode code points.",
   "Location results list one `path:line:col  <source line>` line per location, with paths relative to the working directory (absolute outside it).",
   "Reads and lsp_code_actions query every matching server unless server_id narrows them; lsp_rename and lsp_format_* need server_id when several servers match.",
   "Model-visible output is limited to 2,000 lines or 50 KB; the complete output is saved as a Result Spill file named in the result. Structured results are capped at 1 MiB; a larger one is bounded, and truncated and spill_path then name the complete output.",
@@ -2188,7 +2187,7 @@ const LSP_TOOL_RULES = [
  * coordinate and output rules a call or its result cannot be read correctly without.
  */
 export const LSP_TOOL_GUIDELINE =
-  "Use the lsp_* tools for semantic code navigation and diagnostics. Their lines and characters, in arguments and results, are one-based Unicode code points, and paths may start with @. Location results list one path:line:col line per location, with paths relative to the working directory. Output over 2,000 lines or 50 KB is cut, and the complete output is saved to the Result Spill file named in the result. Where available, lsp_rename, lsp_code_actions, and lsp_format_* only create Workspace Edit Previews; call lsp_apply with a preview_id to change files.";
+  "Use the lsp_* tools for semantic code navigation and diagnostics. Their lines and characters, in arguments and results, are one-based Unicode code points. Location results list one path:line:col line per location, with paths relative to the working directory. Output over 2,000 lines or 50 KB is cut, and the complete output is saved to the Result Spill file named in the result. Where available, lsp_rename, lsp_code_actions, and lsp_format_* only create Workspace Edit Previews; call lsp_apply with a preview_id to change files.";
 
 /**
  * The `lsp` tool namespace: a short listing description and the shared rules for scripts. It is

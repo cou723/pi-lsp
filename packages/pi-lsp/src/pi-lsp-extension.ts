@@ -67,11 +67,7 @@ import {
 import { LspServerClient } from "./lsp-server-client.js";
 import { sharedLspServerInstancePool } from "./lsp-server-instance-pool.js";
 import { writeLspEnablement } from "./lsp-settings-store.js";
-import {
-  LspServerManager,
-  normalizeLspFilePath,
-  type LspServerFailure,
-} from "./lsp-server-manager.js";
+import { LspServerManager, type LspServerFailure } from "./lsp-server-manager.js";
 import { createLspSessionFiles, type LspSessionFiles } from "./lsp-session-files.js";
 import {
   LSP_RESULT_TOOL_NAMES,
@@ -245,7 +241,7 @@ class ManagerPostEditDiagnosticsRunner {
   ): Promise<readonly PostEditDiagnosticOutcome[]> {
     const outcomes: PostEditDiagnosticOutcome[] = [];
     for (const { path } of paths) {
-      const filePath = resolve(this.session.cwd, normalizeLspFilePath(path));
+      const filePath = resolve(this.session.cwd, path);
       const result = await this.session.manager.runRead(
         filePath,
         undefined,
@@ -327,7 +323,7 @@ async function preEditTarget(
   if (!Value.Check(Type.Object({ path: Type.String() }, { additionalProperties: true }), input)) {
     return undefined;
   }
-  const path = resolve(cwd, normalizeLspFilePath(input.path));
+  const path = resolve(cwd, input.path);
   try {
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
       await readFile(path),
@@ -465,9 +461,7 @@ async function appendSessionPostEditDiagnostics(
       dependents === undefined
         ? undefined
         : async (paths: readonly PostEditDiagnosticPath[]) => {
-            const changed = new Set(
-              paths.map(({ path }) => resolve(session.cwd, normalizeLspFilePath(path))),
-            );
+            const changed = new Set(paths.map(({ path }) => resolve(session.cwd, path)));
             const files = dependents.files.filter((file) => !changed.has(file));
             const { outcomes, texts } = await pullDependentFiles(runner, files);
             return newDependentErrors(dependents, files, outcomes, texts);
@@ -624,9 +618,7 @@ export class PiLspLifecycleController {
       if (command.action === "stop") {
         const roots = knownLspServerRoots(session.manager, command.serverId);
         let rootPath =
-          command.rootPath === undefined
-            ? roots[0]
-            : resolve(session.cwd, normalizeLspFilePath(command.rootPath));
+          command.rootPath === undefined ? roots[0] : resolve(session.cwd, command.rootPath);
         if (command.rootPath === undefined && roots.length > 1) {
           if (!context.hasUI)
             throw new Error(

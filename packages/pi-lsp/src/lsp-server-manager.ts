@@ -305,11 +305,6 @@ export interface LspServerManagerInput<TClient extends LspManagedServerClient> {
   readonly onWorkspaceEdit?: (input: LspServerWorkspaceEditInput) => Promise<string>;
 }
 
-/** Removes Pi's optional leading path sigil before file routing. */
-export function normalizeLspFilePath(filePath: string): string {
-  return filePath.startsWith("@") ? filePath.slice(1) : filePath;
-}
-
 function languageMatchesFile(language: LspServerLanguage, filePath: string): boolean {
   const fileName = basename(filePath);
   return (
@@ -403,14 +398,13 @@ export function routeLspServersForFile(
   ancestorDirectories: readonly LspAncestorDirectory[],
   homeDirectory: string = homedir(),
 ): readonly LspServerRoute[] {
-  const normalizedFilePath = normalizeLspFilePath(filePath);
   const resolvedCwd = resolve(cwd);
   const resolvedHomeDirectory = resolve(homeDirectory);
   const routes: LspServerRoute[] = [];
 
   for (const serverDefinition of serverDefinitions) {
     const language = serverDefinition.languages.find((candidate) =>
-      languageMatchesFile(candidate, normalizedFilePath),
+      languageMatchesFile(candidate, filePath),
     );
     if (language === undefined) continue;
     const rootPath = findLspRoot(
@@ -763,7 +757,7 @@ export class LspServerManager<TClient extends LspManagedServerClient = LspManage
     filePath: string,
     requestedServerId?: string,
   ): Promise<readonly LspServerRoute[]> {
-    const absolutePath = resolve(this.input.cwd, normalizeLspFilePath(filePath));
+    const absolutePath = resolve(this.input.cwd, filePath);
     // Route only candidates: the requested definition, or every enabled one when none is named.
     const candidates = [...this.input.settings.servers.values()].filter(
       (definition) =>
@@ -795,7 +789,7 @@ export class LspServerManager<TClient extends LspManagedServerClient = LspManage
 
   /** IDs of the Server Definitions accepting the file's language, before enablement and gating. */
   private languageServerIds(filePath: string): readonly string[] {
-    const absolutePath = resolve(this.input.cwd, normalizeLspFilePath(filePath));
+    const absolutePath = resolve(this.input.cwd, filePath);
     return [...this.input.settings.servers.values()]
       .filter((definition) =>
         definition.languages.some((language) => languageMatchesFile(language, absolutePath)),
@@ -833,7 +827,7 @@ export class LspServerManager<TClient extends LspManagedServerClient = LspManage
 
   /** The language ID one Server Definition sends for a file, or undefined when it handles none. */
   languageIdForFile(serverId: string, filePath: string): string | undefined {
-    const absolutePath = resolve(this.input.cwd, normalizeLspFilePath(filePath));
+    const absolutePath = resolve(this.input.cwd, filePath);
     return this.input.settings.servers
       .get(serverId)
       ?.languages.find((language) => languageMatchesFile(language, absolutePath))?.languageId;
@@ -920,7 +914,7 @@ export class LspServerManager<TClient extends LspManagedServerClient = LspManage
     const client = this.leases.get(lspInstanceKey(serverId, searchedRoot))?.client;
     const loadedPackages = new Set<string>();
     for (const filePath of [
-      resolve(this.input.cwd, normalizeLspFilePath(loaded.queriedFilePath)),
+      resolve(this.input.cwd, loaded.queriedFilePath),
       ...(client === undefined ? [] : loaded.synchronizedFilePaths(client)),
     ]) {
       // The nearest package root is the longest one containing the file.
@@ -1115,7 +1109,7 @@ export class LspServerManager<TClient extends LspManagedServerClient = LspManage
    * without preventing a later lazy startup in any of them.
    */
   async stopServer(serverId: string, rootPath: string): Promise<void> {
-    const key = lspInstanceKey(serverId, resolve(this.input.cwd, normalizeLspFilePath(rootPath)));
+    const key = lspInstanceKey(serverId, resolve(this.input.cwd, rootPath));
     const route = this.knownRoutes.get(key);
     if (route === undefined) {
       throw new Error(`Pi LSP: no known instance of ${serverId} for ${rootPath}`);
@@ -1181,7 +1175,7 @@ export class LspServerManager<TClient extends LspManagedServerClient = LspManage
           kind: "failure",
           failure: {
             code: "server-disabled",
-            message: `Pi LSP: all servers matching ${normalizeLspFilePath(filePath)} are disabled: ${languageServerIds.join(", ")}; enable one with /lsp enable <id>`,
+            message: `Pi LSP: all servers matching ${filePath} are disabled: ${languageServerIds.join(", ")}; enable one with /lsp enable <id>`,
             serverId: "*",
           },
         };
@@ -1191,26 +1185,25 @@ export class LspServerManager<TClient extends LspManagedServerClient = LspManage
   }
 
   private noMatchingFailure(serverId: string | undefined, filePath: string): LspServerFailure {
-    const normalizedFilePath = normalizeLspFilePath(filePath);
     const definition =
       serverId === undefined ? undefined : this.input.settings.servers.get(serverId);
     if (
       definition?.requireRootMarker === true &&
-      definition.languages.some((language) => languageMatchesFile(language, normalizedFilePath))
+      definition.languages.some((language) => languageMatchesFile(language, filePath))
     ) {
       return {
         code: "root-marker-not-found",
-        message: `Pi LSP: required root marker not found for server ${definition.id} and ${normalizedFilePath}; expected one of: ${definition.rootMarkers.join(", ")}`,
+        message: `Pi LSP: required root marker not found for server ${definition.id} and ${filePath}; expected one of: ${definition.rootMarkers.join(", ")}`,
         serverId: definition.id,
       };
     }
     let message: string;
     if (serverId === undefined) {
-      message = `Pi LSP: no configured server matches ${normalizedFilePath}`;
+      message = `Pi LSP: no configured server matches ${filePath}`;
     } else if (definition === undefined) {
       message = `Pi LSP: server ${serverId} is not configured`;
     } else {
-      message = `Pi LSP: server ${serverId} does not match ${normalizedFilePath}`;
+      message = `Pi LSP: server ${serverId} does not match ${filePath}`;
     }
     return { code: "no-matching-server", message, serverId: serverId ?? "*" };
   }
