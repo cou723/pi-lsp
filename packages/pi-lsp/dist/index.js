@@ -10290,37 +10290,1084 @@ function newDependentErrors(baseline, paths, outcomes, texts) {
 }
 
 // src/lsp-post-edit-diagnostics.ts
-import { Type as Type6 } from "typebox";
-import { Value as Value6 } from "typebox/value";
+import { Type as Type4 } from "typebox";
+import { Value as Value4 } from "typebox/value";
 
 // src/lsp-location-text.ts
-import { readFile as readFile2 } from "node:fs/promises";
-import { isAbsolute as isAbsolute2, relative as relative2, sep as sep2 } from "node:path";
+import { readFile } from "node:fs/promises";
+import { isAbsolute, relative, sep } from "node:path";
+import { Type as Type3 } from "typebox";
+import { Value as Value3 } from "typebox/value";
+
+// src/lsp-tool-output.ts
+import {
+  DEFAULT_MAX_BYTES,
+  DEFAULT_MAX_LINES,
+  truncateHead
+} from "@earendil-works/pi-coding-agent";
+import { Value as Value2 } from "typebox/value";
+function deterministicLspValue(value) {
+  if (Array.isArray(value)) return value.map(deterministicLspValue);
+  if (value instanceof Map) {
+    const entries = [...value.entries()];
+    return entries.sort(([left], [right]) => String(left).localeCompare(String(right))).map(([key, entryValue]) => [key, deterministicLspValue(entryValue)]);
+  }
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).filter(([, entryValue]) => entryValue !== void 0).sort(([left], [right]) => left.localeCompare(right)).map(([key, entryValue]) => [key, deterministicLspValue(entryValue)])
+  );
+}
+function formatLspToolValue(value) {
+  const text = JSON.stringify(deterministicLspValue(value));
+  return text === void 0 ? "null" : text;
+}
+async function truncateLspOutputText(text, sessionFiles, subject, spillText = text) {
+  const truncation = truncateHead(text, {
+    maxBytes: DEFAULT_MAX_BYTES,
+    maxLines: DEFAULT_MAX_LINES
+  });
+  if (!truncation.truncated) return { text };
+  const spillPath = await sessionFiles.writeResultSpill(spillText);
+  return {
+    text: `${truncation.content}
+
+[Pi LSP: ${subject} truncated; complete Result Spill: ${spillPath}]`,
+    spillPath
+  };
+}
+function lspStructuredFields(text) {
+  const fields = JSON.parse(text);
+  return fields;
+}
+function lspStructuredValue(text) {
+  const value = JSON.parse(text);
+  return value;
+}
+var LSP_STRUCTURED_CONTENT_MAX_BYTES = 1024 * 1024;
+var STRUCTURED_ENVELOPE_RESERVE_BYTES = 4096;
+var UNBOUNDED_STRUCTURED_FIELDS = /* @__PURE__ */ new Set([
+  "truncated",
+  "spill_path",
+  "server_preview_ids"
+]);
+var IDENTIFYING_STRING_KEYS = /* @__PURE__ */ new Set([
+  "state",
+  "operation",
+  "kind",
+  "kind_name",
+  "outcome",
+  "server_id",
+  "preview_id",
+  "root_path",
+  "path",
+  "destination_path",
+  "from",
+  "to",
+  "changed_paths",
+  "changed_files",
+  "created_files",
+  "deleted_files"
+]);
+var IDENTIFYING_STRING_MAX_LENGTH = 4096;
+var STRUCTURED_BOUND_LADDER = [
+  { strings: 256 * 1024, items: 1e4 },
+  { strings: 64 * 1024, items: 2e3 },
+  { strings: 16 * 1024, items: 500 },
+  { strings: 4096, items: 100 },
+  { strings: 1024, items: 20 },
+  { strings: 256, items: 5 },
+  { strings: 64, items: 1 },
+  { strings: 0, items: 0 }
+];
+function boundStructuredValue(value, strings, items, key = "") {
+  if (typeof value === "string") {
+    if (value.length <= strings) return value;
+    if (IDENTIFYING_STRING_KEYS.has(key) && value.length <= IDENTIFYING_STRING_MAX_LENGTH) {
+      return value;
+    }
+    const last = value.charCodeAt(strings - 1);
+    const end = strings > 0 && last >= 55296 && last <= 56319 ? strings - 1 : strings;
+    const kept = value.slice(0, end);
+    return strings === 0 ? "" : `${kept}\u2026[${value.length - end} characters truncated]`;
+  }
+  if (Array.isArray(value)) {
+    return value.slice(0, items).map((item) => boundStructuredValue(item, strings, items, key));
+  }
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([entryKey, entry]) => [
+      entryKey,
+      boundStructuredValue(entry, strings, items, entryKey)
+    ])
+  );
+}
+function structuredByteLength(value) {
+  return Buffer.byteLength(JSON.stringify(value) ?? "null", "utf8");
+}
+function boundLspStructuredFields(fields, maxBytes = LSP_STRUCTURED_CONTENT_MAX_BYTES) {
+  const kept = Object.entries(fields).filter(([key]) => UNBOUNDED_STRUCTURED_FIELDS.has(key));
+  const cuttable = Object.entries(fields).filter(([key]) => !UNBOUNDED_STRUCTURED_FIELDS.has(key));
+  const reserved = structuredByteLength(Object.fromEntries(kept)) + STRUCTURED_ENVELOPE_RESERVE_BYTES;
+  const budget = maxBytes - reserved;
+  if (structuredByteLength(Object.fromEntries(cuttable)) <= budget)
+    return { fields, bounded: false };
+  for (const { strings, items } of STRUCTURED_BOUND_LADDER) {
+    const candidate = Object.fromEntries(
+      cuttable.map(([key, value]) => [
+        key,
+        lspStructuredValue(JSON.stringify(boundStructuredValue(value, strings, items, key)))
+      ])
+    );
+    if (structuredByteLength(candidate) <= budget) {
+      return {
+        fields: { ...candidate, ...Object.fromEntries(kept) },
+        bounded: true
+      };
+    }
+  }
+  return {
+    fields: {
+      ...Object.fromEntries(
+        cuttable.map(([key, value]) => [
+          key,
+          lspStructuredValue(JSON.stringify(boundStructuredValue(value, 0, 0, key)))
+        ])
+      ),
+      ...Object.fromEntries(kept)
+    },
+    bounded: true
+  };
+}
+async function createLspToolOutput(text, details, structured, sessionFiles, maxStructuredBytes = LSP_STRUCTURED_CONTENT_MAX_BYTES) {
+  const normalizedDetails = Value2.Parse(LspToolResultDetailsSchema, details);
+  const bounded = boundLspStructuredFields(structured, maxStructuredBytes);
+  const completeStructured = bounded.bounded ? formatLspToolValue(structured) : text;
+  const truncated = await truncateLspOutputText(text, sessionFiles, "output", completeStructured);
+  if (truncated.spillPath === void 0 && !bounded.bounded) {
+    return {
+      content: [{ type: "text", text }],
+      details: normalizedDetails,
+      structuredContent: { ...structured, truncated: false, structured_truncated: false }
+    };
+  }
+  const spillPath = truncated.spillPath ?? await sessionFiles.writeResultSpill(completeStructured);
+  const detailsWithSpill = normalizedDetails.kind === "operation" ? Value2.Parse(LspToolResultDetailsSchema, {
+    ...normalizedDetails,
+    spill_path: spillPath
+  }) : normalizedDetails;
+  const warnings = bounded.fields["warnings"];
+  const boundedFields = bounded.bounded && Array.isArray(warnings) ? {
+    ...bounded.fields,
+    warnings: [
+      ...warnings,
+      `Structured result exceeded ${maxStructuredBytes} bytes and was bounded; the complete structured data is in ${spillPath}.`
+    ]
+  } : bounded.fields;
+  return {
+    content: [{ type: "text", text: truncated.text }],
+    details: detailsWithSpill,
+    structuredContent: {
+      ...boundedFields,
+      truncated: true,
+      structured_truncated: bounded.bounded,
+      spill_path: spillPath
+    }
+  };
+}
+
+// src/lsp-location-text.ts
+var LOCATION_OPERATIONS = [
+  "declaration",
+  "goto_definition",
+  "goto_type_definition",
+  "goto_implementation",
+  "find_references",
+  "document_highlights"
+];
+var LOCATION_OPERATION_SET = new Set(LOCATION_OPERATIONS);
+function isLspLocationOperation(operation) {
+  return LOCATION_OPERATION_SET.has(operation);
+}
+var LSP_UTF8_DECODER = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+var SOURCE_LINE_MAX_CHARACTERS = 200;
+var LspNormalizedPositionSchema = Type3.Object({
+  line: Type3.Integer({ minimum: 1 }),
+  character: Type3.Integer({ minimum: 1 })
+});
+var RangeSchema2 = Type3.Object({ start: LspNormalizedPositionSchema });
+var LocationSchema2 = Type3.Object({ uri: Type3.String(), range: RangeSchema2 });
+var LocationLinkSchema = Type3.Object({
+  targetUri: Type3.String(),
+  targetSelectionRange: RangeSchema2
+});
+var DocumentHighlightSchema = Type3.Object({
+  range: RangeSchema2,
+  kind: Type3.Optional(Type3.Integer())
+});
+var HIGHLIGHT_KIND_NAMES = /* @__PURE__ */ new Map([
+  [1, "text"],
+  [2, "read"],
+  [3, "write"]
+]);
+function lspDisplayPath(cwd, filePath) {
+  if (!isAbsolute(filePath)) return filePath;
+  const relativePath = relative(cwd, filePath);
+  const outside = relativePath === "" || relativePath === ".." || relativePath.startsWith(`..${sep}`) || isAbsolute(relativePath);
+  return outside ? filePath : relativePath;
+}
+var LspSourceLines = class {
+  #files = /* @__PURE__ */ new Map();
+  async line(path, oneBasedLine) {
+    let lines = this.#files.get(path);
+    if (lines === void 0) {
+      lines = readSourceLines(path);
+      this.#files.set(path, lines);
+    }
+    const line = (await lines)?.[oneBasedLine - 1]?.trim();
+    if (line === void 0 || line === "") return void 0;
+    return shortenLspText(line);
+  }
+};
+function shortenLspText(text) {
+  const characters = Array.from(text);
+  return characters.length > SOURCE_LINE_MAX_CHARACTERS ? `${characters.slice(0, SOURCE_LINE_MAX_CHARACTERS).join("")}\u2026` : text;
+}
+function collapseLspWhitespace(text) {
+  return text.replaceAll(/\s+/gu, " ").trim();
+}
+function compactLspText(text) {
+  return shortenLspText(collapseLspWhitespace(text));
+}
+async function readSourceLines(path) {
+  if (!isAbsolute(path)) return void 0;
+  try {
+    return documentLines(LSP_UTF8_DECODER.decode(await readFile(path)));
+  } catch {
+    return void 0;
+  }
+}
+function lspDisplayPosition(cwd, location) {
+  return `${lspDisplayPath(cwd, location.path)}:${location.line}:${location.character}`;
+}
+function lspRangeText(range) {
+  const start = `${range.line}:${range.character}`;
+  const { endLine, endCharacter } = range;
+  if (endLine === void 0 || endCharacter === void 0) return start;
+  if (endLine === range.line) {
+    return endCharacter === range.character ? start : `${start}-${endCharacter}`;
+  }
+  return `${start}-${endLine}:${endCharacter}`;
+}
+function lspDisplayRange(cwd, range) {
+  return `${lspDisplayPath(cwd, range.path)}:${lspRangeText(range)}`;
+}
+function lspDiagnosticOrigin(source, code) {
+  if (code === void 0 || code === null) {
+    return source === void 0 || source === null || source === "" ? void 0 : source;
+  }
+  return `${source ?? ""}(${code})`;
+}
+async function formatLspLocationLine(location, cwd, sources) {
+  const position = lspDisplayPosition(cwd, location);
+  const head = location.label === void 0 ? position : `${position} ${location.label}`;
+  const source = await sources.line(location.path, location.line);
+  return source === void 0 ? head : `${head}  ${source}`;
+}
+function parseLocationItem(item, documentPath) {
+  if (Value3.Check(LocationSchema2, item)) {
+    return { path: item.uri, ...item.range.start };
+  }
+  if (Value3.Check(LocationLinkSchema, item)) {
+    return { path: item.targetUri, ...item.targetSelectionRange.start };
+  }
+  if (Value3.Check(DocumentHighlightSchema, item)) {
+    const location = { path: documentPath, ...item.range.start };
+    if (item.kind === void 0) return location;
+    return { ...location, label: HIGHLIGHT_KIND_NAMES.get(item.kind) ?? `kind ${item.kind}` };
+  }
+  return void 0;
+}
+function parseLocations(value, documentPath) {
+  if (value === null || value === void 0) return [];
+  const items = Array.isArray(value) ? value : [value];
+  const locations = items.map((item) => parseLocationItem(item, documentPath));
+  return locations.every((location) => location !== void 0) ? locations : void 0;
+}
+function emptyMessage(operation) {
+  if (operation === "find_references") return "No references found.";
+  if (operation === "document_highlights") return "No highlights found.";
+  return "No locations found.";
+}
+function assembleLspReadText(input) {
+  const grouped = input.blocks.length > 1;
+  const lines = input.blocks.flatMap(
+    (block) => grouped ? [`${block.server_id}:`, ...block.lines.map((line) => `  ${line}`)] : block.lines
+  );
+  const warnings = input.warnings.map((warning) => `Warning: ${warning}`);
+  const scope = input.scope ?? [];
+  return [
+    ...scope.length === 0 ? [] : [...scope, ""],
+    ...lines,
+    ...warnings.length === 0 ? [] : ["", ...warnings]
+  ].join("\n");
+}
+async function formatLspLocationReadText(input) {
+  const sources = new LspSourceLines();
+  const blocks = await Promise.all(
+    input.reads.map(async (read) => {
+      const locations = parseLocations(read.value, input.documentPath);
+      let lines;
+      if (locations === void 0) lines = [formatLspToolValue(read.value)];
+      else if (locations.length === 0) {
+        lines = [input.emptyMessage?.(read) ?? emptyMessage(input.operation)];
+      } else {
+        lines = await Promise.all(
+          locations.map((location) => formatLspLocationLine(location, input.cwd, sources))
+        );
+      }
+      return { server_id: read.server_id, lines };
+    })
+  );
+  return assembleLspReadText({ blocks, warnings: input.warnings, scope: input.scope ?? [] });
+}
+
+// src/lsp-post-edit-diagnostics.ts
+var NativeMutationInputSchema = Type4.Object(
+  { path: Type4.String() },
+  { additionalProperties: true }
+);
+var ApplyPatchDetailsSchema = Type4.Object(
+  {
+    status: Type4.Union([Type4.Literal("success"), Type4.Literal("partial_failure")]),
+    result: Type4.Object(
+      {
+        changedFiles: Type4.Array(Type4.String()),
+        createdFiles: Type4.Array(Type4.String()),
+        deletedFiles: Type4.Array(Type4.String()),
+        movedFiles: Type4.Array(
+          Type4.Object({ from: Type4.String(), to: Type4.String() }, { additionalProperties: true })
+        ),
+        fuzz: Type4.Optional(Type4.Number())
+      },
+      { additionalProperties: true }
+    )
+  },
+  { additionalProperties: true }
+);
+var WorkspaceEditApplyDetailsSchema2 = Type4.Object(
+  {
+    kind: Type4.Literal("workspace_edit_apply"),
+    state: Type4.Union([Type4.Literal("applied"), Type4.Literal("partial_failure")]),
+    changed_paths: Type4.Array(Type4.String())
+  },
+  { additionalProperties: true }
+);
+var PostEditLspDiagnosticSchema = Type4.Object(
+  {
+    serverId: Type4.String({ minLength: 1 }),
+    path: Type4.String({ minLength: 1 }),
+    line: Type4.Integer({ minimum: 1 }),
+    character: Type4.Integer({ minimum: 1 }),
+    severity: Type4.Number(),
+    message: Type4.String(),
+    /** The server's name for the tool that found it, such as `ts` or `eslint`. */
+    source: Type4.Optional(Type4.String()),
+    /** The server's rule or error code, such as `2322` or `no-unused-vars`. */
+    code: Type4.Optional(Type4.Union([Type4.String(), Type4.Number()])),
+    /** One-based range end; absent in entries saved before ranges were recorded. */
+    endLine: Type4.Optional(Type4.Integer({ minimum: 1 })),
+    endCharacter: Type4.Optional(Type4.Integer({ minimum: 1 })),
+    /** Set on an error an edit caused in a dependent file rather than in a changed file. */
+    dependent: Type4.Optional(Type4.Literal(true))
+  },
+  { additionalProperties: false }
+);
+var PostEditDiagnosticOutcomeSchema = Type4.Union([
+  Type4.Object(
+    { kind: Type4.Literal("diagnostic"), diagnostic: PostEditLspDiagnosticSchema },
+    { additionalProperties: false }
+  ),
+  Type4.Object(
+    {
+      kind: Type4.Literal("no_diagnostics"),
+      path: Type4.String({ minLength: 1 }),
+      /** The Server Instance that found the file clean, when one did. */
+      serverId: Type4.Optional(Type4.String({ minLength: 1 }))
+    },
+    { additionalProperties: false }
+  ),
+  /** Findings of one severity a changed file already had in its Pre-edit Baseline. */
+  Type4.Object(
+    {
+      kind: Type4.Literal("unchanged"),
+      path: Type4.String({ minLength: 1 }),
+      severity: Type4.Number(),
+      count: Type4.Integer({ minimum: 1 })
+    },
+    { additionalProperties: false }
+  ),
+  /** A server whose Pre-edit Baseline pull failed or timed out, so its findings for the file are all listed. */
+  Type4.Object(
+    {
+      kind: Type4.Literal("no_baseline"),
+      path: Type4.String({ minLength: 1 }),
+      serverId: Type4.String({ minLength: 1 })
+    },
+    { additionalProperties: false }
+  ),
+  Type4.Object(
+    { kind: Type4.Literal("no_configured_server"), path: Type4.String({ minLength: 1 }) },
+    { additionalProperties: false }
+  ),
+  Type4.Object(
+    {
+      kind: Type4.Literal("timeout"),
+      path: Type4.String({ minLength: 1 }),
+      serverId: Type4.Optional(Type4.String({ minLength: 1 }))
+    },
+    { additionalProperties: false }
+  ),
+  Type4.Object(
+    {
+      kind: Type4.Literal("unavailable_server"),
+      path: Type4.String({ minLength: 1 }),
+      serverId: Type4.Optional(Type4.String({ minLength: 1 }))
+    },
+    { additionalProperties: false }
+  ),
+  Type4.Object(
+    { kind: Type4.Literal("warning"), message: Type4.String() },
+    { additionalProperties: false }
+  )
+]);
+function mutationResult(details) {
+  return {
+    changedPaths: [
+      ...details.result.changedFiles,
+      ...details.result.createdFiles,
+      ...details.result.movedFiles.map(({ to }) => to)
+    ],
+    deletedPaths: details.result.deletedFiles
+  };
+}
+function manifestDestinationPaths(manifest) {
+  const paths = [];
+  for (const entry of manifest) {
+    if (entry.operation === "delete") continue;
+    if (entry.operation === "rename") {
+      paths.push(entry.destination_path);
+      continue;
+    }
+    paths.push(entry.path);
+  }
+  return paths;
+}
+function pathsAfterMutation(result) {
+  const deletedPaths = new Set(result.deletedPaths);
+  return [...new Set(result.changedPaths)].filter((path) => !deletedPaths.has(path)).sort((left, right) => left.localeCompare(right)).map((path) => ({ path }));
+}
+function extractPostEditDiagnosticPaths(event) {
+  if (event.toolName === "edit" || event.toolName === "write") {
+    if (event.isError || !Value4.Check(NativeMutationInputSchema, event.input)) return void 0;
+    return { paths: [{ path: event.input.path }], warnings: [] };
+  }
+  if (event.toolName === "apply_patch") {
+    if (!Value4.Check(ApplyPatchDetailsSchema, event.details)) {
+      return {
+        paths: [],
+        warnings: [
+          "Pi LSP: apply_patch diagnostics adapter skipped an unknown Codex result shape."
+        ]
+      };
+    }
+    return { paths: pathsAfterMutation(mutationResult(event.details)), warnings: [] };
+  }
+  if (LSP_APPLY_RESULT_TOOL_NAMES.has(event.toolName)) {
+    if (!Value4.Check(MutationManifestSchema, event.input.mutation_manifest) || !Value4.Check(WorkspaceEditApplyDetailsSchema2, event.details)) {
+      return void 0;
+    }
+    const verifiedManifestPaths = manifestDestinationPaths(event.input.mutation_manifest);
+    const actualPaths = new Set(event.details.changed_paths);
+    return {
+      paths: verifiedManifestPaths.filter((path) => actualPaths.has(path)).sort((left, right) => left.localeCompare(right)).map((path) => ({ path })),
+      warnings: []
+    };
+  }
+  return void 0;
+}
+var SEVERITY_NAMES = /* @__PURE__ */ new Map([
+  [1, "error"],
+  [2, "warning"],
+  [3, "info"],
+  [4, "hint"]
+]);
+var SEVERITY_PLURALS = /* @__PURE__ */ new Map([
+  [1, "errors"],
+  [2, "warnings"],
+  [3, "info"],
+  [4, "hints"]
+]);
+function lspSeverityName(severity) {
+  return SEVERITY_NAMES.get(severity);
+}
+function lspSeverityCountsText(counts) {
+  return [...counts].filter(([, count]) => count > 0).toSorted(([left], [right]) => left - right).map(([severity, count]) => {
+    const name = (count === 1 ? SEVERITY_NAMES : SEVERITY_PLURALS).get(severity) ?? `with severity ${severity}`;
+    return `${count} ${name}`;
+  }).join(", ");
+}
+function isShownOutcome(outcome) {
+  return outcome.kind !== "no_configured_server";
+}
+function formatFinding(diagnostic, cwd) {
+  const severity = lspSeverityName(diagnostic.severity) ?? `severity ${diagnostic.severity}`;
+  const origin = lspDiagnosticOrigin(diagnostic.source, diagnostic.code);
+  const message = collapseLspWhitespace(diagnostic.message);
+  return `${lspDisplayRange(cwd, diagnostic)} ${severity} [${diagnostic.serverId}]${origin === void 0 ? "" : ` ${origin}`}: ${message}`;
+}
+function formatOutcome(outcome, cwd) {
+  switch (outcome.kind) {
+    case "diagnostic":
+      return formatFinding(outcome.diagnostic, cwd);
+    case "timeout":
+      return `${lspDisplayPath(cwd, outcome.path)}: diagnostics timeout${outcome.serverId === void 0 ? "" : ` (${outcome.serverId})`}`;
+    case "unavailable_server":
+      return `${lspDisplayPath(cwd, outcome.path)}: unavailable server${outcome.serverId === void 0 ? "" : ` (${outcome.serverId})`}`;
+    case "no_baseline":
+      return `${lspDisplayPath(cwd, outcome.path)}: no pre-edit baseline from ${outcome.serverId}, so all its findings are listed`;
+    case "warning":
+      return outcome.message;
+  }
+}
+function compareFindings(left, right) {
+  return left.severity - right.severity || left.path.localeCompare(right.path) || left.line - right.line || left.character - right.character || (left.endLine ?? left.line) - (right.endLine ?? right.line) || (left.endCharacter ?? left.character) - (right.endCharacter ?? right.character) || left.serverId.localeCompare(right.serverId);
+}
+function compareOutcomes(left, right, cwd) {
+  if (left.kind === "diagnostic" && right.kind === "diagnostic") {
+    return compareFindings(left.diagnostic, right.diagnostic);
+  }
+  if (left.kind === "diagnostic") return -1;
+  if (right.kind === "diagnostic") return 1;
+  return formatOutcome(left, cwd).localeCompare(formatOutcome(right, cwd));
+}
+function unchangedCountsByPath(outcomes) {
+  const byPath = /* @__PURE__ */ new Map();
+  for (const outcome of outcomes) {
+    if (outcome.kind !== "unchanged") continue;
+    const counts = byPath.get(outcome.path) ?? /* @__PURE__ */ new Map();
+    counts.set(outcome.severity, (counts.get(outcome.severity) ?? 0) + outcome.count);
+    byPath.set(outcome.path, counts);
+  }
+  return byPath;
+}
+function unchangedSummaryLines(unchanged, reported, cwd) {
+  return [...unchanged].map(([path, counts]) => {
+    const listed = reported.filter(
+      (outcome) => outcome.kind === "diagnostic" && outcome.diagnostic.path === path
+    ).length;
+    const display = lspDisplayPath(cwd, path);
+    const countsText = lspSeverityCountsText(counts);
+    return listed === 0 ? `${display}: no new diagnostics (unchanged: ${countsText})` : `${display}: ${listed} new; unchanged: ${countsText}`;
+  });
+}
+function cleanPathsLine(paths, reported, unchangedPaths, cwd) {
+  const pathsWithFindings = /* @__PURE__ */ new Set([
+    ...reported.flatMap(
+      (outcome) => outcome.kind === "diagnostic" ? [lspDisplayPath(cwd, outcome.diagnostic.path)] : []
+    ),
+    ...[...unchangedPaths].map((path) => lspDisplayPath(cwd, path))
+  ]);
+  const displayed = [...new Set(paths.map((path) => lspDisplayPath(cwd, path)))].filter((path) => !pathsWithFindings.has(path)).sort((left, right) => left.localeCompare(right));
+  if (displayed.length === 0) return [];
+  return [`no diagnostics: ${displayed.join(", ")}`];
+}
+function formatPostEditDiagnostics(outcomes, cwd, omittedHints = 0) {
+  const omittedNote = omittedHints > 0 ? `${omittedHints} ${omittedHints === 1 ? "hint" : "hints"} omitted` : "";
+  const clean = [];
+  const reported = [];
+  for (const outcome of outcomes) {
+    if (outcome.kind === "no_diagnostics") clean.push(outcome.path);
+    else if (outcome.kind !== "unchanged") reported.push(outcome);
+  }
+  const unchanged = unchangedCountsByPath(outcomes);
+  if (reported.length === 0) {
+    const total = /* @__PURE__ */ new Map();
+    for (const counts of unchanged.values()) {
+      for (const [severity, count] of counts)
+        total.set(severity, (total.get(severity) ?? 0) + count);
+    }
+    const notes = [
+      ...total.size === 0 ? [] : [`unchanged: ${lspSeverityCountsText(total)}`],
+      ...omittedNote === "" ? [] : [omittedNote]
+    ];
+    const head = total.size === 0 ? "no diagnostics" : "no new diagnostics";
+    return `
+
+LSP diagnostics: ${head}${notes.length === 0 ? "" : ` (${notes.join("; ")})`}`;
+  }
+  const findings = reported.filter((outcome) => outcome.kind === "diagnostic");
+  const others = reported.filter((outcome) => outcome.kind !== "diagnostic");
+  const lines = [
+    ...findings.sort((left, right) => compareOutcomes(left, right, cwd)).map((outcome) => formatOutcome(outcome, cwd)),
+    ...[
+      ...others.map((outcome) => formatOutcome(outcome, cwd)),
+      ...unchangedSummaryLines(unchanged, reported, cwd)
+    ].sort((left, right) => left.localeCompare(right)),
+    ...cleanPathsLine(clean, reported, unchanged.keys(), cwd),
+    ...omittedNote === "" ? [] : [omittedNote]
+  ];
+  return `
+
+LSP diagnostics
+${lines.join("\n")}`;
+}
+var DEPENDENT_HEADING = "LSP diagnostics in dependent files (new errors only)";
+function formatDependentDiagnostics(report, cwd) {
+  const errors = report.outcomes.filter((outcome) => outcome.kind === "diagnostic").toSorted((left, right) => compareOutcomes(left, right, cwd)).map((outcome) => formatOutcome(outcome, cwd));
+  const unchecked = report.scanTimedOut ? ["dependent files not checked: the scan ran out of time"] : report.omittedFiles > 0 ? [
+    `${report.omittedFiles} dependent ${report.omittedFiles === 1 ? "file" : "files"} not checked`
+  ] : [];
+  const lines = [...errors, ...unchecked];
+  return lines.length === 0 ? "" : `
+
+${DEPENDENT_HEADING}
+${lines.join("\n")}`;
+}
+var HINT_SEVERITY = 4;
+function omitHintOutcomes(outcomes) {
+  const kept = [];
+  const hintPaths = /* @__PURE__ */ new Set();
+  let omittedHints = 0;
+  for (const outcome of outcomes) {
+    if (outcome.kind === "diagnostic" && outcome.diagnostic.severity === HINT_SEVERITY) {
+      omittedHints++;
+      hintPaths.add(outcome.diagnostic.path);
+    } else if (outcome.kind === "unchanged" && outcome.severity === HINT_SEVERITY) {
+      hintPaths.add(outcome.path);
+    } else kept.push(outcome);
+  }
+  const accountedPaths = new Set(
+    kept.flatMap(
+      (outcome) => outcome.kind === "diagnostic" ? [outcome.diagnostic.path] : outcome.kind === "no_diagnostics" || outcome.kind === "unchanged" ? [outcome.path] : []
+    )
+  );
+  for (const path of hintPaths) {
+    if (!accountedPaths.has(path)) kept.push({ kind: "no_diagnostics", path });
+  }
+  return { outcomes: kept, omittedHints };
+}
+function settleBaselineOutcomes(outcomes) {
+  const listed = new Set(
+    outcomes.flatMap(
+      (outcome) => outcome.kind === "diagnostic" ? [`${outcome.diagnostic.path}\0${outcome.diagnostic.serverId}`] : []
+    )
+  );
+  const unchanged = /* @__PURE__ */ new Map();
+  const settled = [];
+  for (const outcome of outcomes) {
+    if (outcome.kind === "no_baseline") {
+      if (listed.has(`${outcome.path}\0${outcome.serverId}`)) settled.push(outcome);
+    } else if (outcome.kind === "unchanged") {
+      const key = `${outcome.path}\0${outcome.severity}`;
+      const merged = unchanged.get(key);
+      unchanged.set(
+        key,
+        merged === void 0 ? outcome : { ...merged, count: merged.count + outcome.count }
+      );
+    } else settled.push(outcome);
+  }
+  return [...settled, ...unchanged.values()];
+}
+async function appendPostEditDiagnostics(event, diagnostics, cwd, options = {}) {
+  const extracted = extractPostEditDiagnosticPaths(event);
+  if (extracted === void 0) return void 0;
+  const fresh = await diagnostics(extracted.paths);
+  const compared = options.preEditBaseline === void 0 ? fresh : await options.preEditBaseline(fresh);
+  const shown = compared.filter(isShownOutcome);
+  const { outcomes: filtered, omittedHints } = options.includeHints ? { outcomes: shown, omittedHints: 0 } : omitHintOutcomes(shown);
+  const outcomes = [
+    ...extracted.warnings.map((message) => ({
+      kind: "warning",
+      message
+    })),
+    ...settleBaselineOutcomes(filtered)
+  ];
+  const dependents = await options.dependentDiagnostics?.(extracted.paths);
+  const dependentText = dependents === void 0 ? "" : formatDependentDiagnostics(dependents, cwd);
+  if (outcomes.length === 0 && dependentText === "") return void 0;
+  const mainText = outcomes.length === 0 ? "" : formatPostEditDiagnostics(outcomes, cwd, omittedHints);
+  const patch = {
+    content: [...event.content, { type: "text", text: `${mainText}${dependentText}` }],
+    details: event.details,
+    structuredContent: event.structuredContent,
+    isError: event.isError,
+    outcomes: [...outcomes, ...dependentText === "" ? [] : dependents?.outcomes ?? []]
+  };
+  return event.usage === void 0 ? patch : { ...patch, usage: event.usage };
+}
+
+// src/lsp-post-edit-diagnostics-rendering.ts
+import { relative as relative2 } from "node:path";
+import { Text as Text2 } from "@earendil-works/pi-tui";
 import { Type as Type5 } from "typebox";
 import { Value as Value5 } from "typebox/value";
+var POST_EDIT_DIAGNOSTICS_ENTRY_TYPE = "pi-lsp-post-edit-diagnostics";
+var PostEditDiagnosticsEntryDataSchema = Type5.Object(
+  {
+    cwd: Type5.String({ minLength: 1 }),
+    outcomes: Type5.Array(PostEditDiagnosticOutcomeSchema)
+  },
+  { additionalProperties: false }
+);
+function isReportablePostEditDiagnosticOutcome(outcome) {
+  return outcome.kind !== "no_diagnostics" && outcome.kind !== "no_configured_server";
+}
+function diagnosticSeverity(severity) {
+  switch (lspSeverityName(severity)) {
+    case "error":
+      return "error";
+    case "warning":
+      return "warning";
+    case "info":
+      return "info";
+    case "hint":
+      return "hint";
+    default:
+      return "diagnostic";
+  }
+}
+function severityColor(severity) {
+  switch (severity) {
+    case "error":
+      return "error";
+    case "warning":
+      return "warning";
+    case "info":
+      return "accent";
+    case "hint":
+    case "diagnostic":
+      return "muted";
+  }
+}
+function pluralizedCount(count, singular, plural = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+function entrySummary(data, theme) {
+  const counts = /* @__PURE__ */ new Map();
+  const files = /* @__PURE__ */ new Set();
+  let adapterWarnings = 0;
+  let timeouts = 0;
+  let serverIssues = 0;
+  let unchanged = 0;
+  for (const outcome of data.outcomes) {
+    switch (outcome.kind) {
+      case "diagnostic": {
+        const severity = diagnosticSeverity(outcome.diagnostic.severity);
+        counts.set(severity, (counts.get(severity) ?? 0) + 1);
+        files.add(outcome.diagnostic.path);
+        break;
+      }
+      case "timeout":
+        timeouts++;
+        files.add(outcome.path);
+        break;
+      case "unavailable_server":
+        serverIssues++;
+        files.add(outcome.path);
+        break;
+      case "unchanged":
+        unchanged += outcome.count;
+        files.add(outcome.path);
+        break;
+      case "no_baseline":
+        files.add(outcome.path);
+        break;
+      case "warning":
+        adapterWarnings++;
+        break;
+      case "no_diagnostics":
+      case "no_configured_server":
+        break;
+    }
+  }
+  const warnings = (counts.get("warning") ?? 0) + adapterWarnings;
+  const metrics = [
+    [counts.get("error") ?? 0, "error", "errors", "error"],
+    [warnings, "warning", "warnings", "warning"],
+    [counts.get("info") ?? 0, "info", "info", "accent"],
+    [counts.get("hint") ?? 0, "hint", "hints", "muted"],
+    [counts.get("diagnostic") ?? 0, "diagnostic", "diagnostics", "muted"],
+    [timeouts, "timeout", "timeouts", "warning"],
+    [serverIssues, "server issue", "server issues", "warning"],
+    [unchanged, "unchanged", "unchanged", "muted"]
+  ];
+  return joinInline(theme, [
+    ...metrics.filter(([count]) => count > 0).map(
+      ([count, singular, plural, color]) => theme.fg(color, pluralizedCount(count, singular, plural))
+    ),
+    theme.fg("muted", pluralizedCount(files.size, "file"))
+  ]);
+}
+function displayPath(cwd, path) {
+  const relativePath = relative2(cwd, path);
+  return relativePath !== "" && !relativePath.startsWith("..") ? relativePath : path;
+}
+function outcomePath(outcome) {
+  return outcome.kind === "diagnostic" ? outcome.diagnostic.path : outcome.kind === "warning" ? void 0 : outcome.path;
+}
+function compareReportableOutcomes(left, right) {
+  const leftPath = outcomePath(left) ?? "";
+  const rightPath = outcomePath(right) ?? "";
+  if (leftPath !== rightPath) return leftPath.localeCompare(rightPath);
+  if (left.kind === "diagnostic" && right.kind === "diagnostic") {
+    return left.diagnostic.severity - right.diagnostic.severity || left.diagnostic.line - right.diagnostic.line || left.diagnostic.character - right.diagnostic.character || left.diagnostic.serverId.localeCompare(right.diagnostic.serverId);
+  }
+  if (left.kind === "diagnostic") return -1;
+  if (right.kind === "diagnostic") return 1;
+  if (left.kind === "unchanged" && right.kind === "unchanged") {
+    return left.severity - right.severity;
+  }
+  if (left.kind === "unchanged") return 1;
+  if (right.kind === "unchanged") return -1;
+  return left.kind.localeCompare(right.kind);
+}
+function diagnosticLine(outcome, theme) {
+  const diagnostic = outcome.diagnostic;
+  const severity = diagnosticSeverity(diagnostic.severity);
+  const origin = lspDiagnosticOrigin(diagnostic.source, diagnostic.code);
+  const server = origin === void 0 ? diagnostic.serverId : `${diagnostic.serverId} ${origin}`;
+  return `${theme.fg(severityColor(severity), lspRangeText(diagnostic))}  ${theme.fg("customMessageText", diagnostic.message)}  ${theme.fg("muted", server)}`;
+}
+function unavailableLine(outcome, theme) {
+  const label = outcome.kind === "timeout" ? "Diagnostics timed out" : outcome.kind === "no_baseline" ? "No pre-edit baseline; all findings listed" : "Server unavailable";
+  return `${theme.fg("warning", label)}${outcome.serverId === void 0 ? "" : `  ${theme.fg("muted", outcome.serverId)}`}`;
+}
+function unchangedLine(outcomes, theme) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const { severity, count } of outcomes) {
+    counts.set(severity, (counts.get(severity) ?? 0) + count);
+  }
+  return theme.fg("muted", `unchanged: ${lspSeverityCountsText(counts)}`);
+}
+function outcomeLines(data, theme) {
+  const lines = [];
+  const reportable = data.outcomes.filter(isReportablePostEditDiagnosticOutcome).sort(compareReportableOutcomes);
+  const outcomesByPath = /* @__PURE__ */ new Map();
+  const warnings = [];
+  for (const outcome of reportable) {
+    if (outcome.kind === "warning") {
+      warnings.push(outcome);
+      continue;
+    }
+    const path = outcomePath(outcome);
+    if (path === void 0) continue;
+    const entries = outcomesByPath.get(path) ?? [];
+    entries.push(outcome);
+    outcomesByPath.set(path, entries);
+  }
+  for (const [path, outcomes] of outcomesByPath) {
+    const dependent = outcomes.some(
+      (outcome) => outcome.kind === "diagnostic" && outcome.diagnostic.dependent === true
+    );
+    lines.push(
+      `${theme.fg("accent", displayPath(data.cwd, path))}${dependent ? `  ${theme.fg("muted", "dependent file")}` : ""}`
+    );
+    for (const outcome of outcomes) {
+      if (outcome.kind === "warning" || outcome.kind === "unchanged") continue;
+      lines.push(
+        outcome.kind === "diagnostic" ? diagnosticLine(outcome, theme) : unavailableLine(outcome, theme)
+      );
+    }
+    const unchanged = outcomes.filter((outcome) => outcome.kind === "unchanged");
+    if (unchanged.length > 0) lines.push(unchangedLine(unchanged, theme));
+  }
+  if (warnings.length > 0) {
+    lines.push(theme.fg("warning", "Warnings"));
+    for (const warning of warnings) lines.push(theme.fg("customMessageText", warning.message));
+  }
+  return lines;
+}
+function createPostEditDiagnosticsEntryData(cwd, outcomes) {
+  const reportable = outcomes.filter(isReportablePostEditDiagnosticOutcome);
+  return reportable.length === 0 ? void 0 : Value5.Parse(PostEditDiagnosticsEntryDataSchema, { cwd, outcomes: reportable });
+}
+function renderPostEditDiagnosticsEntry(data, options, theme) {
+  const outcomes = new Text2(outcomeLines(data, theme).join("\n"), 0, 0);
+  const heading = joinInline(theme, [
+    theme.fg("customMessageText", "edit diagnostics"),
+    entrySummary(data, theme)
+  ]);
+  return customMessageBox(theme, { outputPad: options.outputPad ?? 1, source: "lsp", heading }, [
+    new CollapsedPreview(theme, outcomes, {
+      limit: COLLAPSED_LINES.fallback,
+      expanded: options.expanded
+    })
+  ]);
+}
 
-// src/lsp-server-manager.ts
-import { readdir } from "node:fs/promises";
-import { homedir } from "node:os";
-import {
-  basename,
-  dirname as dirname2,
-  extname,
-  isAbsolute,
-  matchesGlob,
-  relative,
-  resolve as resolve2,
-  sep
-} from "node:path";
+// src/lsp-command.ts
+import { parseArgs } from "node:util";
+function knownLspServerRoots(manager, serverId) {
+  return manager.getStatus().servers.filter((server) => server.serverId === serverId).flatMap((server) => server.rootPath === void 0 ? [] : [server.rootPath]);
+}
+function notifyLspCommand(context, message, level) {
+  const body = message.replace(/^Pi LSP:\s*/u, "");
+  const text = level === "info" ? body : noticeText("LSP", body);
+  if (context.hasUI) context.ui.notify(text, level);
+  else process.stderr.write(`${text}
+`);
+}
+function lspSharedWithSessionsText(otherSessions) {
+  return `shared with ${otherSessions} other session${otherSessions === 1 ? "" : "s"}`;
+}
+function statusLabel(server, manager) {
+  const enablement = manager.getEnablement(server.serverId);
+  return `${server.serverId} \u2014 ${server.state}${server.rootPath === void 0 ? "" : ` \u2014 ${server.rootPath}`} \u2014 ${enablement.enabled ? "enabled" : "disabled"} (${enablement.scope})${server.error === void 0 ? "" : ` \u2014 ${server.error}`}${server.sharedWithSessions === void 0 ? "" : ` \u2014 ${lspSharedWithSessionsText(server.sharedWithSessions)}`}`;
+}
+function formatLspCommandStatus(manager) {
+  const status = manager.getStatus();
+  return [
+    status.servers.length === 0 ? "No configured Server Definitions." : "LSP servers:",
+    ...status.servers.map((server) => statusLabel(server, manager)),
+    ...status.warnings
+  ].join("\n");
+}
+async function selectLspCommand(manager, context, isCurrent) {
+  const rows = new Map(
+    manager.getStatus().servers.map((server2) => [statusLabel(server2, manager), server2])
+  );
+  if (rows.size === 0) {
+    notifyLspCommand(context, "No configured Server Definitions.", "info");
+    return void 0;
+  }
+  const selected = await context.ui.select("Pi LSP: select a server", [...rows.keys()]);
+  if (selected === void 0 || !isCurrent()) return void 0;
+  const server = rows.get(selected);
+  if (server === void 0) return void 0;
+  const actions = server.rootPath === void 0 ? ["enable", "disable"] : ["stop", "enable", "disable"];
+  const action = await context.ui.select(
+    `${server.serverId}: stop this root, or enable/disable all roots`,
+    actions
+  );
+  if (action === void 0 || !isCurrent()) return void 0;
+  if (action === "stop" && server.rootPath !== void 0)
+    return { action, serverId: server.serverId, rootPath: server.rootPath };
+  if (action !== "enable" && action !== "disable") return void 0;
+  const scope = await context.ui.select(`${action} ${server.serverId}: scope`, [
+    "session",
+    "project",
+    "global"
+  ]);
+  if (!isCurrent() || scope !== "session" && scope !== "project" && scope !== "global")
+    return void 0;
+  return { action, serverId: server.serverId, scope };
+}
+function quoteCommandToken(value, preferred) {
+  if (preferred === "'") return `'${value.replaceAll("'", "'\\''")}'`;
+  return preferred === '"' || /[\s"'\\]/u.test(value) ? `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"` : value;
+}
+function completeLspCommandArguments(prefix, manager) {
+  const normalized = prefix.trimStart();
+  const actionMatch = /^(stop|enable|disable)\s+/u.exec(normalized);
+  let candidates = [];
+  if (actionMatch === null) {
+    candidates = ["stop", "enable", "disable"].map((value) => ({ value, label: value }));
+  } else if (manager !== void 0) {
+    const actionPrefix = actionMatch[0];
+    const argument = normalized.slice(actionPrefix.length);
+    const status = manager.getStatus();
+    for (const serverId of new Set(status.servers.map((server) => server.serverId))) {
+      const id = quoteCommandToken(serverId, argument[0]);
+      const serverPrefix = `${actionPrefix}${id}`;
+      if (normalized.startsWith(`${serverPrefix} `)) {
+        const tail = normalized.slice(serverPrefix.length + 1);
+        const values = actionMatch[1] === "stop" ? knownLspServerRoots(manager, serverId) : ["--global", "--project"];
+        candidates.push(
+          ...values.map((value) => ({
+            value: `${serverPrefix} ${quoteCommandToken(value, tail[0])}`,
+            label: value
+          }))
+        );
+      } else {
+        const enablement = manager.getEnablement(serverId);
+        candidates.push({
+          value: serverPrefix,
+          label: serverId,
+          description: `${enablement.enabled ? "enabled" : "disabled"} (${enablement.scope})`
+        });
+      }
+    }
+  }
+  const matches = candidates.filter((item) => item.value.startsWith(normalized));
+  return matches.length === 0 ? null : matches;
+}
+var USAGE = "Pi LSP: usage: /lsp stop <server-id> [root] | enable|disable <server-id> [--global|--project]";
+function commandTokens(args) {
+  const tokens = [];
+  let token = "";
+  let quote = "";
+  let started = false;
+  for (let index = 0; index < args.length; index += 1) {
+    const character = args[index] ?? "";
+    if (character === "\\" && quote !== "'") {
+      const next = args[index + 1];
+      if (next === void 0) throw new Error(`${USAGE}
+Trailing escape.`);
+      if (/[\s\\"']/u.test(next)) {
+        token += next;
+        index += 1;
+      } else token += character;
+    } else if (quote !== "") {
+      if (character === quote) quote = "";
+      else token += character;
+    } else if (character === "'" || character === '"') {
+      quote = character;
+    } else if (/\s/u.test(character)) {
+      if (started) tokens.push(token);
+      token = "";
+      started = false;
+      continue;
+    } else token += character;
+    started = true;
+  }
+  if (quote !== "") throw new Error(`${USAGE}
+Unclosed quote.`);
+  if (started) tokens.push(token);
+  return tokens;
+}
+function parseLspCommandArguments(args) {
+  const { values, positionals, tokens } = parseArgs({
+    args: commandTokens(args),
+    options: { global: { type: "boolean" }, project: { type: "boolean" } },
+    allowPositionals: true,
+    strict: true,
+    tokens: true
+  });
+  const [action, serverId, rootPath, ...rest] = positionals;
+  if (!serverId || rootPath === "" || rest.length > 0 || tokens.filter((token) => token.kind === "option").length > 1) {
+    throw new Error(USAGE);
+  }
+  if (action === "stop" && !values.global && !values.project) {
+    return rootPath === void 0 ? { action, serverId } : { action, serverId, rootPath };
+  }
+  if ((action === "enable" || action === "disable") && rootPath === void 0) {
+    return {
+      action,
+      serverId,
+      scope: values.global ? "global" : values.project ? "project" : "session"
+    };
+  }
+  throw new Error(USAGE);
+}
 
 // src/lsp-server-client.ts
 var import_cross_spawn = __toESM(require_cross_spawn(), 1);
 var import_node = __toESM(require_main2(), 1);
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile as readFile2, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
-import { Type as Type3 } from "typebox";
-import { Value as Value2 } from "typebox/value";
+import { Type as Type6 } from "typebox";
+import { Value as Value6 } from "typebox/value";
 
 // src/lsp-request-limiter.ts
 var LspRequestLimiter = class {
@@ -10377,25 +11424,25 @@ var LspRequestLimiter = class {
 var MAX_OPEN_DOCUMENTS = 100;
 var MAX_STDERR_BYTES = 1024 * 1024;
 var UTF8_DECODER = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-var LspConfigurationObjectSchema = Type3.Record(Type3.String(), Type3.Unknown());
-var TextDocumentSyncOptionsSchema = Type3.Object(
+var LspConfigurationObjectSchema = Type6.Record(Type6.String(), Type6.Unknown());
+var TextDocumentSyncOptionsSchema = Type6.Object(
   {
-    change: Type3.Optional(Type3.Integer()),
-    save: Type3.Optional(
-      Type3.Union([Type3.Boolean(), Type3.Object({}, { additionalProperties: true })])
+    change: Type6.Optional(Type6.Integer()),
+    save: Type6.Optional(
+      Type6.Union([Type6.Boolean(), Type6.Object({}, { additionalProperties: true })])
     )
   },
   { additionalProperties: true }
 );
-var DynamicDiagnosticRegistrationSchema = Type3.Object(
+var DynamicDiagnosticRegistrationSchema = Type6.Object(
   {
-    identifier: Type3.Optional(Type3.String()),
-    workspaceDiagnostics: Type3.Optional(Type3.Boolean())
+    identifier: Type6.Optional(Type6.String()),
+    workspaceDiagnostics: Type6.Optional(Type6.Boolean())
   },
   { additionalProperties: true }
 );
-var PrepareRenameProviderSchema = Type3.Object(
-  { prepareProvider: Type3.Literal(true) },
+var PrepareRenameProviderSchema = Type6.Object(
+  { prepareProvider: Type6.Literal(true) },
   { additionalProperties: true }
 );
 var DOCUMENTATION_FORMATS = [import_node.MarkupKind.Markdown, import_node.MarkupKind.PlainText];
@@ -10416,7 +11463,7 @@ function isProcessWithStdio(childProcess) {
 }
 function syncKindFromCapabilities(capabilities) {
   const sync = capabilities.textDocumentSync;
-  if (!Value2.Check(TextDocumentSyncOptionsSchema, sync)) {
+  if (!Value6.Check(TextDocumentSyncOptionsSchema, sync)) {
     return sync ?? import_node.TextDocumentSyncKind.None;
   }
   const change = sync.change;
@@ -10424,7 +11471,7 @@ function syncKindFromCapabilities(capabilities) {
 }
 function serverWantsSave(capabilities) {
   const sync = capabilities.textDocumentSync;
-  return Value2.Check(TextDocumentSyncOptionsSchema, sync) && sync.save !== void 0 && sync.save !== false;
+  return Value6.Check(TextDocumentSyncOptionsSchema, sync) && sync.save !== void 0 && sync.save !== false;
 }
 function protocolLineEndPosition(text, encoding) {
   const lines = documentLines(text);
@@ -10438,7 +11485,7 @@ function configurationSectionValue(settings, section) {
   if (section === void 0 || section.length === 0) return settings;
   let current = settings;
   for (const part of section.split(".")) {
-    if (!Value2.Check(LspConfigurationObjectSchema, current) || !(part in current)) return null;
+    if (!Value6.Check(LspConfigurationObjectSchema, current) || !(part in current)) return null;
     current = current[part] ?? null;
   }
   return current;
@@ -10671,8 +11718,8 @@ var LspServerClient = class _LspServerClient {
       case "textDocument/onTypeFormatting":
         return capabilities.documentOnTypeFormattingProvider !== void 0;
       case "textDocument/prepareRename":
-        return Value2.Check(PrepareRenameProviderSchema, capabilities.renameProvider) || [...this.dynamicRegistrations.values()].some(
-          (registration) => registration.method === "textDocument/rename" && Value2.Check(PrepareRenameProviderSchema, registration.registerOptions)
+        return Value6.Check(PrepareRenameProviderSchema, capabilities.renameProvider) || [...this.dynamicRegistrations.values()].some(
+          (registration) => registration.method === "textDocument/rename" && Value6.Check(PrepareRenameProviderSchema, registration.registerOptions)
         );
       case "textDocument/rename":
         return capabilities.renameProvider !== void 0 && capabilities.renameProvider !== false;
@@ -10721,7 +11768,7 @@ var LspServerClient = class _LspServerClient {
     this.throwIfUnavailable();
     let text;
     try {
-      const bytes = await readFile(absolutePath);
+      const bytes = await readFile2(absolutePath);
       text = UTF8_DECODER.decode(bytes);
     } catch (cause) {
       if (cause instanceof TypeError) {
@@ -11355,7 +12402,7 @@ var LspServerClient = class _LspServerClient {
   }
   parseDiagnosticRegistration(registration) {
     const options = registration.registerOptions;
-    if (!Value2.Check(DynamicDiagnosticRegistrationSchema, options)) {
+    if (!Value6.Check(DynamicDiagnosticRegistrationSchema, options)) {
       return { workspaceDiagnostics: false };
     }
     const registrationOptions = {
@@ -11472,16 +12519,16 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Type as Type4 } from "typebox";
-import { Value as Value3 } from "typebox/value";
+import { Type as Type7 } from "typebox";
+import { Value as Value7 } from "typebox/value";
 var LSP_SERVER_INSTANCE_POOL_SLOT = /* @__PURE__ */ Symbol.for(
   "@ian-pascoe/pi-lsp/server-instance-pool.v1"
 );
 function describeError(cause) {
   return cause instanceof Error ? cause.message : String(cause);
 }
-var PackageManifestSchema = Type4.Object({ version: Type4.String() });
-var PI_LSP_VERSION = Value3.Parse(
+var PackageManifestSchema = Type7.Object({ version: Type7.String() });
+var PI_LSP_VERSION = Value7.Parse(
   PackageManifestSchema,
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
 ).version;
@@ -11678,7 +12725,118 @@ function sharedLspServerInstancePool() {
   return new LspServerInstancePool(sharedEntries());
 }
 
+// ../pi-utils/src/locked-file-update.ts
+var import_proper_lockfile = __toESM(require_proper_lockfile(), 1);
+import { randomUUID as randomUUID2 } from "node:crypto";
+import {
+  closeSync,
+  fchmodSync,
+  fsyncSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync as readFileSync2,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from "node:fs";
+import { basename, dirname as dirname2, join as join2 } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+var LOCK_ATTEMPTS = 100;
+var LOCK_RETRY_DELAY_MS = 20;
+var NEW_FILE_MODE = 384;
+async function acquireLock(path) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return (0, import_proper_lockfile.lockSync)(path, { realpath: false });
+    } catch (cause) {
+      const locked = cause instanceof Error && "code" in cause && cause.code === "ELOCKED";
+      if (!locked || attempt >= LOCK_ATTEMPTS) throw cause;
+      await delay(LOCK_RETRY_DELAY_MS);
+    }
+  }
+}
+async function updateFileLocked(path, update, options = {}) {
+  mkdirSync(dirname2(path), { recursive: true, mode: 448 });
+  const release = await acquireLock(path);
+  try {
+    const file = lstatSync(path, { throwIfNoEntry: false });
+    const target = file?.isSymbolicLink() === true ? realpathSync(path) : path;
+    const next = update(file === void 0 ? void 0 : readFileSync2(target, "utf8"));
+    if (next === void 0) return false;
+    const mode = options.mode ?? (file === void 0 ? NEW_FILE_MODE : statSync(target).mode & 4095);
+    const temporaryPath = join2(dirname2(target), `.${basename(target)}.${randomUUID2()}.tmp`);
+    try {
+      const handle = openSync(temporaryPath, "wx", mode);
+      try {
+        writeFileSync(handle, next, "utf8");
+        fchmodSync(handle, mode);
+        fsyncSync(handle);
+      } finally {
+        closeSync(handle);
+      }
+      renameSync(temporaryPath, target);
+    } finally {
+      rmSync(temporaryPath, { force: true });
+    }
+    return true;
+  } finally {
+    release();
+  }
+}
+
+// src/lsp-settings-store.ts
+import { resolve as resolve2 } from "node:path";
+import { Type as Type8 } from "typebox";
+import { Value as Value8 } from "typebox/value";
+var SettingsDocumentSchema = Type8.Object({
+  lsp: Type8.Optional(
+    Type8.Object({
+      enablement: Type8.Optional(
+        Type8.Record(Type8.String({ pattern: "^[\\s\\S]+$" }), Type8.Boolean(), {
+          additionalProperties: false
+        })
+      )
+    })
+  )
+});
+async function writeLspEnablement(input) {
+  if (input.scope === "project" && !input.projectTrusted) {
+    throw new Error("Pi LSP: cannot modify settings in an untrusted project");
+  }
+  if (input.serverId.length === 0) throw new Error("Pi LSP: server ID must not be empty");
+  const settingsPath = input.scope === "global" ? resolve2(input.agentDirectory, "settings.json") : resolve2(input.cwd, ".pi/settings.json");
+  await updateFileLocked(settingsPath, (current) => {
+    const bom = current?.startsWith("\uFEFF") === true ? "\uFEFF" : "";
+    const parsed = current === void 0 ? {} : JSON.parse(current.slice(bom.length));
+    if (!Value8.Check(SettingsDocumentSchema, parsed)) {
+      throw new Error(`Pi LSP: invalid settings document or lsp.enablement in ${settingsPath}`);
+    }
+    if (parsed.lsp?.enablement?.[input.serverId] === input.enabled) return void 0;
+    parsed.lsp = {
+      ...parsed.lsp,
+      enablement: { ...parsed.lsp?.enablement, [input.serverId]: input.enabled }
+    };
+    return `${bom}${JSON.stringify(parsed, void 0, 2)}
+`;
+  });
+}
+
 // src/lsp-server-manager.ts
+import { readdir } from "node:fs/promises";
+import { homedir } from "node:os";
+import {
+  basename as basename2,
+  dirname as dirname3,
+  extname,
+  isAbsolute as isAbsolute2,
+  matchesGlob,
+  relative as relative3,
+  resolve as resolve3,
+  sep as sep2
+} from "node:path";
 function summarizeOtherRoots(roots, walk) {
   const sorted = [...roots].sort((left, right) => left.localeCompare(right));
   return {
@@ -11690,11 +12848,8 @@ function summarizeOtherRoots(roots, walk) {
 var LSP_OTHER_WORKSPACE_ROOT_LIMIT = 5;
 var LSP_ROOT_DISCOVERY_DIRECTORY_LIMIT = 4096;
 var ROOT_DISCOVERY_SKIPPED_DIRECTORIES = /* @__PURE__ */ new Set(["node_modules"]);
-function normalizeLspFilePath(filePath) {
-  return filePath.startsWith("@") ? filePath.slice(1) : filePath;
-}
 function languageMatchesFile(language, filePath) {
-  const fileName = basename(filePath);
+  const fileName = basename2(filePath);
   return language.fileNames?.includes(fileName) === true || language.extensions?.includes(extname(fileName)) === true;
 }
 function containsLspRootMarker(entryNames, rootMarkers) {
@@ -11703,8 +12858,8 @@ function containsLspRootMarker(entryNames, rootMarkers) {
   );
 }
 function isSameOrAncestorDirectory(ancestor, descendant) {
-  const relativePath = relative(ancestor, descendant);
-  return relativePath === "" || relativePath !== ".." && !relativePath.startsWith(`..${sep}`) && !isAbsolute(relativePath);
+  const relativePath = relative3(ancestor, descendant);
+  return relativePath === "" || relativePath !== ".." && !relativePath.startsWith(`..${sep2}`) && !isAbsolute2(relativePath);
 }
 function isBeyondLspRootSearchLimit(directory, cwd, homeDirectory) {
   return isSameOrAncestorDirectory(directory, homeDirectory) && !isSameOrAncestorDirectory(cwd, directory);
@@ -11723,13 +12878,12 @@ function findLspRoot(definition, ancestorDirectories, cwd, homeDirectory) {
   return workspaceRoot ?? markerRoot ?? cwd;
 }
 function routeLspServersForFile(serverDefinitions, filePath, cwd, ancestorDirectories, homeDirectory = homedir()) {
-  const normalizedFilePath = normalizeLspFilePath(filePath);
-  const resolvedCwd = resolve2(cwd);
-  const resolvedHomeDirectory = resolve2(homeDirectory);
+  const resolvedCwd = resolve3(cwd);
+  const resolvedHomeDirectory = resolve3(homeDirectory);
   const routes = [];
   for (const serverDefinition of serverDefinitions) {
     const language = serverDefinition.languages.find(
-      (candidate) => languageMatchesFile(candidate, normalizedFilePath)
+      (candidate) => languageMatchesFile(candidate, filePath)
     );
     if (language === void 0) continue;
     const rootPath = findLspRoot(
@@ -11802,7 +12956,7 @@ async function discoverLspRoots(baseDirectory, policy, searchedRoot, options) {
           }
         }
         for (const entry of entries) {
-          const path = resolve2(item.path, entry.name);
+          const path = resolve3(item.path, entry.name);
           if (entry.isDirectory() && !entry.name.startsWith(".") && !ROOT_DISCOVERY_SKIPPED_DIRECTORIES.has(entry.name) && path !== skippedSubtree) {
             queue.push({ path, workspaceRoot });
           }
@@ -11823,7 +12977,7 @@ async function findLspDiscoveryBase(searchedRoot, rootMarkers, cwd, homeDirector
     } catch {
     }
     if (directory === cwd || containsLspRootMarker(entryNames, rootMarkers)) base = directory;
-    const parent = dirname2(directory);
+    const parent = dirname3(directory);
     if (parent === directory) return base;
     directory = parent;
   }
@@ -11836,7 +12990,7 @@ function lspInstanceKey(serverId, rootPath) {
 }
 async function readLspAncestorDirectories(filePath, readDirectory) {
   const directories = [];
-  let currentDirectory = dirname2(filePath);
+  let currentDirectory = dirname3(filePath);
   for (; ; ) {
     let entryNames = [];
     try {
@@ -11844,7 +12998,7 @@ async function readLspAncestorDirectories(filePath, readDirectory) {
     } catch {
     }
     directories.push({ entryNames, path: currentDirectory });
-    const parentDirectory = dirname2(currentDirectory);
+    const parentDirectory = dirname3(currentDirectory);
     if (parentDirectory === currentDirectory) return directories;
     currentDirectory = parentDirectory;
   }
@@ -11959,7 +13113,7 @@ var LspServerManager = class {
     };
   }
   async routeFile(filePath, requestedServerId) {
-    const absolutePath = resolve2(this.input.cwd, normalizeLspFilePath(filePath));
+    const absolutePath = resolve3(this.input.cwd, filePath);
     const candidates = [...this.input.settings.servers.values()].filter(
       (definition) => (requestedServerId === void 0 ? this.getEnablement(definition.id).enabled : definition.id === requestedServerId) && definition.languages.some((language) => languageMatchesFile(language, absolutePath))
     );
@@ -11981,7 +13135,7 @@ var LspServerManager = class {
   }
   /** IDs of the Server Definitions accepting the file's language, before enablement and gating. */
   languageServerIds(filePath) {
-    const absolutePath = resolve2(this.input.cwd, normalizeLspFilePath(filePath));
+    const absolutePath = resolve3(this.input.cwd, filePath);
     return [...this.input.settings.servers.values()].filter(
       (definition) => definition.languages.some((language) => languageMatchesFile(language, absolutePath))
     ).map((definition) => definition.id);
@@ -12003,11 +13157,11 @@ var LspServerManager = class {
     const definition = this.input.settings.servers.get(serverId);
     if (definition === void 0 || !hasLspRootMarkers(definition)) return false;
     const policy = this.rootDiscoveryPolicy(definition);
-    return policy.rootMarkers.length > 0 && await this.holdsWorkspaceRootMarker(policy, resolve2(this.input.cwd, rootPath));
+    return policy.rootMarkers.length > 0 && await this.holdsWorkspaceRootMarker(policy, resolve3(this.input.cwd, rootPath));
   }
   /** The language ID one Server Definition sends for a file, or undefined when it handles none. */
   languageIdForFile(serverId, filePath) {
-    const absolutePath = resolve2(this.input.cwd, normalizeLspFilePath(filePath));
+    const absolutePath = resolve3(this.input.cwd, filePath);
     return this.input.settings.servers.get(serverId)?.languages.find((language) => languageMatchesFile(language, absolutePath))?.languageId;
   }
   /** Find workspace roots of one Server Definition other than `rootPath`; see `findWorkspaceScope`. */
@@ -12038,7 +13192,7 @@ var LspServerManager = class {
    * ancestors, mark only the other roots as incomplete.
    */
   async findWorkspaceScope(serverId, rootPath, loaded) {
-    const searchedRoot = resolve2(this.input.cwd, rootPath);
+    const searchedRoot = resolve3(this.input.cwd, rootPath);
     const maxRoots = LSP_OTHER_WORKSPACE_ROOT_LIMIT + 1;
     const roots = new Set(
       [...this.knownRoutes.values()].filter((route) => route.serverId === serverId && route.rootPath !== searchedRoot).map((route) => route.rootPath)
@@ -12079,7 +13233,7 @@ var LspServerManager = class {
     const client = this.leases.get(lspInstanceKey(serverId, searchedRoot))?.client;
     const loadedPackages = /* @__PURE__ */ new Set();
     for (const filePath of [
-      resolve2(this.input.cwd, normalizeLspFilePath(loaded.queriedFilePath)),
+      resolve3(this.input.cwd, loaded.queriedFilePath),
       ...client === void 0 ? [] : loaded.synchronizedFilePaths(client)
     ]) {
       let owner;
@@ -12100,8 +13254,8 @@ var LspServerManager = class {
   }
   rootDiscoveryPolicy(definition) {
     return {
-      cwd: resolve2(this.input.cwd),
-      homeDirectory: resolve2(this.input.homeDirectory ?? homedir()),
+      cwd: resolve3(this.input.cwd),
+      homeDirectory: resolve3(this.input.homeDirectory ?? homedir()),
       rootMarkers: definition.rootMarkers,
       workspaceRootMarkers: definition.workspaceRootMarkers ?? []
     };
@@ -12225,7 +13379,7 @@ var LspServerManager = class {
    * without preventing a later lazy startup in any of them.
    */
   async stopServer(serverId, rootPath) {
-    const key = lspInstanceKey(serverId, resolve2(this.input.cwd, normalizeLspFilePath(rootPath)));
+    const key = lspInstanceKey(serverId, resolve3(this.input.cwd, rootPath));
     const route = this.knownRoutes.get(key);
     if (route === void 0) {
       throw new Error(`Pi LSP: no known instance of ${serverId} for ${rootPath}`);
@@ -12276,7 +13430,7 @@ var LspServerManager = class {
           kind: "failure",
           failure: {
             code: "server-disabled",
-            message: `Pi LSP: all servers matching ${normalizeLspFilePath(filePath)} are disabled: ${languageServerIds.join(", ")}; enable one with /lsp enable <id>`,
+            message: `Pi LSP: all servers matching ${filePath} are disabled: ${languageServerIds.join(", ")}; enable one with /lsp enable <id>`,
             serverId: "*"
           }
         };
@@ -12285,22 +13439,21 @@ var LspServerManager = class {
     return { kind: "failure", failure: this.noMatchingFailure(serverId, filePath) };
   }
   noMatchingFailure(serverId, filePath) {
-    const normalizedFilePath = normalizeLspFilePath(filePath);
     const definition = serverId === void 0 ? void 0 : this.input.settings.servers.get(serverId);
-    if (definition?.requireRootMarker === true && definition.languages.some((language) => languageMatchesFile(language, normalizedFilePath))) {
+    if (definition?.requireRootMarker === true && definition.languages.some((language) => languageMatchesFile(language, filePath))) {
       return {
         code: "root-marker-not-found",
-        message: `Pi LSP: required root marker not found for server ${definition.id} and ${normalizedFilePath}; expected one of: ${definition.rootMarkers.join(", ")}`,
+        message: `Pi LSP: required root marker not found for server ${definition.id} and ${filePath}; expected one of: ${definition.rootMarkers.join(", ")}`,
         serverId: definition.id
       };
     }
     let message;
     if (serverId === void 0) {
-      message = `Pi LSP: no configured server matches ${normalizedFilePath}`;
+      message = `Pi LSP: no configured server matches ${filePath}`;
     } else if (definition === void 0) {
       message = `Pi LSP: server ${serverId} is not configured`;
     } else {
-      message = `Pi LSP: server ${serverId} does not match ${normalizedFilePath}`;
+      message = `Pi LSP: server ${serverId} does not match ${filePath}`;
     }
     return { code: "no-matching-server", message, serverId: serverId ?? "*" };
   }
@@ -12358,1167 +13511,6 @@ var LspServerManager = class {
     };
   }
 };
-
-// src/lsp-tool-output.ts
-import {
-  DEFAULT_MAX_BYTES,
-  DEFAULT_MAX_LINES,
-  truncateHead
-} from "@earendil-works/pi-coding-agent";
-import { Value as Value4 } from "typebox/value";
-function deterministicLspValue(value) {
-  if (Array.isArray(value)) return value.map(deterministicLspValue);
-  if (value instanceof Map) {
-    const entries = [...value.entries()];
-    return entries.sort(([left], [right]) => String(left).localeCompare(String(right))).map(([key, entryValue]) => [key, deterministicLspValue(entryValue)]);
-  }
-  if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value).filter(([, entryValue]) => entryValue !== void 0).sort(([left], [right]) => left.localeCompare(right)).map(([key, entryValue]) => [key, deterministicLspValue(entryValue)])
-  );
-}
-function formatLspToolValue(value) {
-  const text = JSON.stringify(deterministicLspValue(value));
-  return text === void 0 ? "null" : text;
-}
-async function truncateLspOutputText(text, sessionFiles, subject, spillText = text) {
-  const truncation = truncateHead(text, {
-    maxBytes: DEFAULT_MAX_BYTES,
-    maxLines: DEFAULT_MAX_LINES
-  });
-  if (!truncation.truncated) return { text };
-  const spillPath = await sessionFiles.writeResultSpill(spillText);
-  return {
-    text: `${truncation.content}
-
-[Pi LSP: ${subject} truncated; complete Result Spill: ${spillPath}]`,
-    spillPath
-  };
-}
-function lspStructuredFields(text) {
-  const fields = JSON.parse(text);
-  return fields;
-}
-function lspStructuredValue(text) {
-  const value = JSON.parse(text);
-  return value;
-}
-var LSP_STRUCTURED_CONTENT_MAX_BYTES = 1024 * 1024;
-var STRUCTURED_ENVELOPE_RESERVE_BYTES = 4096;
-var UNBOUNDED_STRUCTURED_FIELDS = /* @__PURE__ */ new Set([
-  "truncated",
-  "spill_path",
-  "server_preview_ids"
-]);
-var IDENTIFYING_STRING_KEYS = /* @__PURE__ */ new Set([
-  "state",
-  "operation",
-  "kind",
-  "kind_name",
-  "outcome",
-  "server_id",
-  "preview_id",
-  "root_path",
-  "path",
-  "destination_path",
-  "from",
-  "to",
-  "changed_paths",
-  "changed_files",
-  "created_files",
-  "deleted_files"
-]);
-var IDENTIFYING_STRING_MAX_LENGTH = 4096;
-var STRUCTURED_BOUND_LADDER = [
-  { strings: 256 * 1024, items: 1e4 },
-  { strings: 64 * 1024, items: 2e3 },
-  { strings: 16 * 1024, items: 500 },
-  { strings: 4096, items: 100 },
-  { strings: 1024, items: 20 },
-  { strings: 256, items: 5 },
-  { strings: 64, items: 1 },
-  { strings: 0, items: 0 }
-];
-function boundStructuredValue(value, strings, items, key = "") {
-  if (typeof value === "string") {
-    if (value.length <= strings) return value;
-    if (IDENTIFYING_STRING_KEYS.has(key) && value.length <= IDENTIFYING_STRING_MAX_LENGTH) {
-      return value;
-    }
-    const last = value.charCodeAt(strings - 1);
-    const end = strings > 0 && last >= 55296 && last <= 56319 ? strings - 1 : strings;
-    const kept = value.slice(0, end);
-    return strings === 0 ? "" : `${kept}\u2026[${value.length - end} characters truncated]`;
-  }
-  if (Array.isArray(value)) {
-    return value.slice(0, items).map((item) => boundStructuredValue(item, strings, items, key));
-  }
-  if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([entryKey, entry]) => [
-      entryKey,
-      boundStructuredValue(entry, strings, items, entryKey)
-    ])
-  );
-}
-function structuredByteLength(value) {
-  return Buffer.byteLength(JSON.stringify(value) ?? "null", "utf8");
-}
-function boundLspStructuredFields(fields, maxBytes = LSP_STRUCTURED_CONTENT_MAX_BYTES) {
-  const kept = Object.entries(fields).filter(([key]) => UNBOUNDED_STRUCTURED_FIELDS.has(key));
-  const cuttable = Object.entries(fields).filter(([key]) => !UNBOUNDED_STRUCTURED_FIELDS.has(key));
-  const reserved = structuredByteLength(Object.fromEntries(kept)) + STRUCTURED_ENVELOPE_RESERVE_BYTES;
-  const budget = maxBytes - reserved;
-  if (structuredByteLength(Object.fromEntries(cuttable)) <= budget)
-    return { fields, bounded: false };
-  for (const { strings, items } of STRUCTURED_BOUND_LADDER) {
-    const candidate = Object.fromEntries(
-      cuttable.map(([key, value]) => [
-        key,
-        lspStructuredValue(JSON.stringify(boundStructuredValue(value, strings, items, key)))
-      ])
-    );
-    if (structuredByteLength(candidate) <= budget) {
-      return {
-        fields: { ...candidate, ...Object.fromEntries(kept) },
-        bounded: true
-      };
-    }
-  }
-  return {
-    fields: {
-      ...Object.fromEntries(
-        cuttable.map(([key, value]) => [
-          key,
-          lspStructuredValue(JSON.stringify(boundStructuredValue(value, 0, 0, key)))
-        ])
-      ),
-      ...Object.fromEntries(kept)
-    },
-    bounded: true
-  };
-}
-async function createLspToolOutput(text, details, structured, sessionFiles, maxStructuredBytes = LSP_STRUCTURED_CONTENT_MAX_BYTES) {
-  const normalizedDetails = Value4.Parse(LspToolResultDetailsSchema, details);
-  const bounded = boundLspStructuredFields(structured, maxStructuredBytes);
-  const completeStructured = bounded.bounded ? formatLspToolValue(structured) : text;
-  const truncated = await truncateLspOutputText(text, sessionFiles, "output", completeStructured);
-  if (truncated.spillPath === void 0 && !bounded.bounded) {
-    return {
-      content: [{ type: "text", text }],
-      details: normalizedDetails,
-      structuredContent: { ...structured, truncated: false, structured_truncated: false }
-    };
-  }
-  const spillPath = truncated.spillPath ?? await sessionFiles.writeResultSpill(completeStructured);
-  const detailsWithSpill = normalizedDetails.kind === "operation" ? Value4.Parse(LspToolResultDetailsSchema, {
-    ...normalizedDetails,
-    spill_path: spillPath
-  }) : normalizedDetails;
-  const warnings = bounded.fields["warnings"];
-  const boundedFields = bounded.bounded && Array.isArray(warnings) ? {
-    ...bounded.fields,
-    warnings: [
-      ...warnings,
-      `Structured result exceeded ${maxStructuredBytes} bytes and was bounded; the complete structured data is in ${spillPath}.`
-    ]
-  } : bounded.fields;
-  return {
-    content: [{ type: "text", text: truncated.text }],
-    details: detailsWithSpill,
-    structuredContent: {
-      ...boundedFields,
-      truncated: true,
-      structured_truncated: bounded.bounded,
-      spill_path: spillPath
-    }
-  };
-}
-
-// src/lsp-location-text.ts
-var LOCATION_OPERATIONS = [
-  "declaration",
-  "goto_definition",
-  "goto_type_definition",
-  "goto_implementation",
-  "find_references",
-  "document_highlights"
-];
-var LOCATION_OPERATION_SET = new Set(LOCATION_OPERATIONS);
-function isLspLocationOperation(operation) {
-  return LOCATION_OPERATION_SET.has(operation);
-}
-var LSP_UTF8_DECODER = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-var SOURCE_LINE_MAX_CHARACTERS = 200;
-var LspNormalizedPositionSchema = Type5.Object({
-  line: Type5.Integer({ minimum: 1 }),
-  character: Type5.Integer({ minimum: 1 })
-});
-var RangeSchema2 = Type5.Object({ start: LspNormalizedPositionSchema });
-var LocationSchema2 = Type5.Object({ uri: Type5.String(), range: RangeSchema2 });
-var LocationLinkSchema = Type5.Object({
-  targetUri: Type5.String(),
-  targetSelectionRange: RangeSchema2
-});
-var DocumentHighlightSchema = Type5.Object({
-  range: RangeSchema2,
-  kind: Type5.Optional(Type5.Integer())
-});
-var HIGHLIGHT_KIND_NAMES = /* @__PURE__ */ new Map([
-  [1, "text"],
-  [2, "read"],
-  [3, "write"]
-]);
-function lspDisplayPath(cwd, filePath) {
-  const path = normalizeLspFilePath(filePath);
-  if (!isAbsolute2(path)) return path;
-  const relativePath = relative2(cwd, path);
-  const outside = relativePath === "" || relativePath === ".." || relativePath.startsWith(`..${sep2}`) || isAbsolute2(relativePath);
-  return outside ? path : relativePath;
-}
-var LspSourceLines = class {
-  #files = /* @__PURE__ */ new Map();
-  async line(path, oneBasedLine) {
-    let lines = this.#files.get(path);
-    if (lines === void 0) {
-      lines = readSourceLines(path);
-      this.#files.set(path, lines);
-    }
-    const line = (await lines)?.[oneBasedLine - 1]?.trim();
-    if (line === void 0 || line === "") return void 0;
-    return shortenLspText(line);
-  }
-};
-function shortenLspText(text) {
-  const characters = Array.from(text);
-  return characters.length > SOURCE_LINE_MAX_CHARACTERS ? `${characters.slice(0, SOURCE_LINE_MAX_CHARACTERS).join("")}\u2026` : text;
-}
-function collapseLspWhitespace(text) {
-  return text.replaceAll(/\s+/gu, " ").trim();
-}
-function compactLspText(text) {
-  return shortenLspText(collapseLspWhitespace(text));
-}
-async function readSourceLines(path) {
-  if (!isAbsolute2(path)) return void 0;
-  try {
-    return documentLines(LSP_UTF8_DECODER.decode(await readFile2(path)));
-  } catch {
-    return void 0;
-  }
-}
-function lspDisplayPosition(cwd, location) {
-  return `${lspDisplayPath(cwd, location.path)}:${location.line}:${location.character}`;
-}
-function lspRangeText(range) {
-  const start = `${range.line}:${range.character}`;
-  const { endLine, endCharacter } = range;
-  if (endLine === void 0 || endCharacter === void 0) return start;
-  if (endLine === range.line) {
-    return endCharacter === range.character ? start : `${start}-${endCharacter}`;
-  }
-  return `${start}-${endLine}:${endCharacter}`;
-}
-function lspDisplayRange(cwd, range) {
-  return `${lspDisplayPath(cwd, range.path)}:${lspRangeText(range)}`;
-}
-function lspDiagnosticOrigin(source, code) {
-  if (code === void 0 || code === null) {
-    return source === void 0 || source === null || source === "" ? void 0 : source;
-  }
-  return `${source ?? ""}(${code})`;
-}
-async function formatLspLocationLine(location, cwd, sources) {
-  const position = lspDisplayPosition(cwd, location);
-  const head = location.label === void 0 ? position : `${position} ${location.label}`;
-  const source = await sources.line(location.path, location.line);
-  return source === void 0 ? head : `${head}  ${source}`;
-}
-function parseLocationItem(item, documentPath) {
-  if (Value5.Check(LocationSchema2, item)) {
-    return { path: item.uri, ...item.range.start };
-  }
-  if (Value5.Check(LocationLinkSchema, item)) {
-    return { path: item.targetUri, ...item.targetSelectionRange.start };
-  }
-  if (Value5.Check(DocumentHighlightSchema, item)) {
-    const location = { path: documentPath, ...item.range.start };
-    if (item.kind === void 0) return location;
-    return { ...location, label: HIGHLIGHT_KIND_NAMES.get(item.kind) ?? `kind ${item.kind}` };
-  }
-  return void 0;
-}
-function parseLocations(value, documentPath) {
-  if (value === null || value === void 0) return [];
-  const items = Array.isArray(value) ? value : [value];
-  const locations = items.map((item) => parseLocationItem(item, documentPath));
-  return locations.every((location) => location !== void 0) ? locations : void 0;
-}
-function emptyMessage(operation) {
-  if (operation === "find_references") return "No references found.";
-  if (operation === "document_highlights") return "No highlights found.";
-  return "No locations found.";
-}
-function assembleLspReadText(input) {
-  const grouped = input.blocks.length > 1;
-  const lines = input.blocks.flatMap(
-    (block) => grouped ? [`${block.server_id}:`, ...block.lines.map((line) => `  ${line}`)] : block.lines
-  );
-  const warnings = input.warnings.map((warning) => `Warning: ${warning}`);
-  const scope = input.scope ?? [];
-  return [
-    ...scope.length === 0 ? [] : [...scope, ""],
-    ...lines,
-    ...warnings.length === 0 ? [] : ["", ...warnings]
-  ].join("\n");
-}
-async function formatLspLocationReadText(input) {
-  const sources = new LspSourceLines();
-  const blocks = await Promise.all(
-    input.reads.map(async (read) => {
-      const locations = parseLocations(read.value, input.documentPath);
-      let lines;
-      if (locations === void 0) lines = [formatLspToolValue(read.value)];
-      else if (locations.length === 0) {
-        lines = [input.emptyMessage?.(read) ?? emptyMessage(input.operation)];
-      } else {
-        lines = await Promise.all(
-          locations.map((location) => formatLspLocationLine(location, input.cwd, sources))
-        );
-      }
-      return { server_id: read.server_id, lines };
-    })
-  );
-  return assembleLspReadText({ blocks, warnings: input.warnings, scope: input.scope ?? [] });
-}
-
-// src/lsp-post-edit-diagnostics.ts
-var NativeMutationInputSchema = Type6.Object(
-  { path: Type6.String() },
-  { additionalProperties: true }
-);
-var ApplyPatchDetailsSchema = Type6.Object(
-  {
-    status: Type6.Union([Type6.Literal("success"), Type6.Literal("partial_failure")]),
-    result: Type6.Object(
-      {
-        changedFiles: Type6.Array(Type6.String()),
-        createdFiles: Type6.Array(Type6.String()),
-        deletedFiles: Type6.Array(Type6.String()),
-        movedFiles: Type6.Array(
-          Type6.Object({ from: Type6.String(), to: Type6.String() }, { additionalProperties: true })
-        ),
-        fuzz: Type6.Optional(Type6.Number())
-      },
-      { additionalProperties: true }
-    )
-  },
-  { additionalProperties: true }
-);
-var WorkspaceEditApplyDetailsSchema2 = Type6.Object(
-  {
-    kind: Type6.Literal("workspace_edit_apply"),
-    state: Type6.Union([Type6.Literal("applied"), Type6.Literal("partial_failure")]),
-    changed_paths: Type6.Array(Type6.String())
-  },
-  { additionalProperties: true }
-);
-var PostEditLspDiagnosticSchema = Type6.Object(
-  {
-    serverId: Type6.String({ minLength: 1 }),
-    path: Type6.String({ minLength: 1 }),
-    line: Type6.Integer({ minimum: 1 }),
-    character: Type6.Integer({ minimum: 1 }),
-    severity: Type6.Number(),
-    message: Type6.String(),
-    /** The server's name for the tool that found it, such as `ts` or `eslint`. */
-    source: Type6.Optional(Type6.String()),
-    /** The server's rule or error code, such as `2322` or `no-unused-vars`. */
-    code: Type6.Optional(Type6.Union([Type6.String(), Type6.Number()])),
-    /** One-based range end; absent in entries saved before ranges were recorded. */
-    endLine: Type6.Optional(Type6.Integer({ minimum: 1 })),
-    endCharacter: Type6.Optional(Type6.Integer({ minimum: 1 })),
-    /** Set on an error an edit caused in a dependent file rather than in a changed file. */
-    dependent: Type6.Optional(Type6.Literal(true))
-  },
-  { additionalProperties: false }
-);
-var PostEditDiagnosticOutcomeSchema = Type6.Union([
-  Type6.Object(
-    { kind: Type6.Literal("diagnostic"), diagnostic: PostEditLspDiagnosticSchema },
-    { additionalProperties: false }
-  ),
-  Type6.Object(
-    {
-      kind: Type6.Literal("no_diagnostics"),
-      path: Type6.String({ minLength: 1 }),
-      /** The Server Instance that found the file clean, when one did. */
-      serverId: Type6.Optional(Type6.String({ minLength: 1 }))
-    },
-    { additionalProperties: false }
-  ),
-  /** Findings of one severity a changed file already had in its Pre-edit Baseline. */
-  Type6.Object(
-    {
-      kind: Type6.Literal("unchanged"),
-      path: Type6.String({ minLength: 1 }),
-      severity: Type6.Number(),
-      count: Type6.Integer({ minimum: 1 })
-    },
-    { additionalProperties: false }
-  ),
-  /** A server whose Pre-edit Baseline pull failed or timed out, so its findings for the file are all listed. */
-  Type6.Object(
-    {
-      kind: Type6.Literal("no_baseline"),
-      path: Type6.String({ minLength: 1 }),
-      serverId: Type6.String({ minLength: 1 })
-    },
-    { additionalProperties: false }
-  ),
-  Type6.Object(
-    { kind: Type6.Literal("no_configured_server"), path: Type6.String({ minLength: 1 }) },
-    { additionalProperties: false }
-  ),
-  Type6.Object(
-    {
-      kind: Type6.Literal("timeout"),
-      path: Type6.String({ minLength: 1 }),
-      serverId: Type6.Optional(Type6.String({ minLength: 1 }))
-    },
-    { additionalProperties: false }
-  ),
-  Type6.Object(
-    {
-      kind: Type6.Literal("unavailable_server"),
-      path: Type6.String({ minLength: 1 }),
-      serverId: Type6.Optional(Type6.String({ minLength: 1 }))
-    },
-    { additionalProperties: false }
-  ),
-  Type6.Object(
-    { kind: Type6.Literal("warning"), message: Type6.String() },
-    { additionalProperties: false }
-  )
-]);
-function mutationResult(details) {
-  return {
-    changedPaths: [
-      ...details.result.changedFiles,
-      ...details.result.createdFiles,
-      ...details.result.movedFiles.map(({ to }) => to)
-    ],
-    deletedPaths: details.result.deletedFiles
-  };
-}
-function manifestDestinationPaths(manifest) {
-  const paths = [];
-  for (const entry of manifest) {
-    if (entry.operation === "delete") continue;
-    if (entry.operation === "rename") {
-      paths.push(entry.destination_path);
-      continue;
-    }
-    paths.push(entry.path);
-  }
-  return paths;
-}
-function pathsAfterMutation(result) {
-  const deletedPaths = new Set(result.deletedPaths);
-  return [...new Set(result.changedPaths)].filter((path) => !deletedPaths.has(path)).sort((left, right) => left.localeCompare(right)).map((path) => ({ path }));
-}
-function extractPostEditDiagnosticPaths(event) {
-  if (event.toolName === "edit" || event.toolName === "write") {
-    if (event.isError || !Value6.Check(NativeMutationInputSchema, event.input)) return void 0;
-    return { paths: [{ path: event.input.path }], warnings: [] };
-  }
-  if (event.toolName === "apply_patch") {
-    if (!Value6.Check(ApplyPatchDetailsSchema, event.details)) {
-      return {
-        paths: [],
-        warnings: [
-          "Pi LSP: apply_patch diagnostics adapter skipped an unknown Codex result shape."
-        ]
-      };
-    }
-    return { paths: pathsAfterMutation(mutationResult(event.details)), warnings: [] };
-  }
-  if (LSP_APPLY_RESULT_TOOL_NAMES.has(event.toolName)) {
-    if (!Value6.Check(MutationManifestSchema, event.input.mutation_manifest) || !Value6.Check(WorkspaceEditApplyDetailsSchema2, event.details)) {
-      return void 0;
-    }
-    const verifiedManifestPaths = manifestDestinationPaths(event.input.mutation_manifest);
-    const actualPaths = new Set(event.details.changed_paths);
-    return {
-      paths: verifiedManifestPaths.filter((path) => actualPaths.has(path)).sort((left, right) => left.localeCompare(right)).map((path) => ({ path })),
-      warnings: []
-    };
-  }
-  return void 0;
-}
-var SEVERITY_NAMES = /* @__PURE__ */ new Map([
-  [1, "error"],
-  [2, "warning"],
-  [3, "info"],
-  [4, "hint"]
-]);
-var SEVERITY_PLURALS = /* @__PURE__ */ new Map([
-  [1, "errors"],
-  [2, "warnings"],
-  [3, "info"],
-  [4, "hints"]
-]);
-function lspSeverityName(severity) {
-  return SEVERITY_NAMES.get(severity);
-}
-function lspSeverityCountsText(counts) {
-  return [...counts].filter(([, count]) => count > 0).toSorted(([left], [right]) => left - right).map(([severity, count]) => {
-    const name = (count === 1 ? SEVERITY_NAMES : SEVERITY_PLURALS).get(severity) ?? `with severity ${severity}`;
-    return `${count} ${name}`;
-  }).join(", ");
-}
-function isShownOutcome(outcome) {
-  return outcome.kind !== "no_configured_server";
-}
-function formatFinding(diagnostic, cwd) {
-  const severity = lspSeverityName(diagnostic.severity) ?? `severity ${diagnostic.severity}`;
-  const origin = lspDiagnosticOrigin(diagnostic.source, diagnostic.code);
-  const message = collapseLspWhitespace(diagnostic.message);
-  return `${lspDisplayRange(cwd, diagnostic)} ${severity} [${diagnostic.serverId}]${origin === void 0 ? "" : ` ${origin}`}: ${message}`;
-}
-function formatOutcome(outcome, cwd) {
-  switch (outcome.kind) {
-    case "diagnostic":
-      return formatFinding(outcome.diagnostic, cwd);
-    case "timeout":
-      return `${lspDisplayPath(cwd, outcome.path)}: diagnostics timeout${outcome.serverId === void 0 ? "" : ` (${outcome.serverId})`}`;
-    case "unavailable_server":
-      return `${lspDisplayPath(cwd, outcome.path)}: unavailable server${outcome.serverId === void 0 ? "" : ` (${outcome.serverId})`}`;
-    case "no_baseline":
-      return `${lspDisplayPath(cwd, outcome.path)}: no pre-edit baseline from ${outcome.serverId}, so all its findings are listed`;
-    case "warning":
-      return outcome.message;
-  }
-}
-function compareFindings(left, right) {
-  return left.severity - right.severity || left.path.localeCompare(right.path) || left.line - right.line || left.character - right.character || (left.endLine ?? left.line) - (right.endLine ?? right.line) || (left.endCharacter ?? left.character) - (right.endCharacter ?? right.character) || left.serverId.localeCompare(right.serverId);
-}
-function compareOutcomes(left, right, cwd) {
-  if (left.kind === "diagnostic" && right.kind === "diagnostic") {
-    return compareFindings(left.diagnostic, right.diagnostic);
-  }
-  if (left.kind === "diagnostic") return -1;
-  if (right.kind === "diagnostic") return 1;
-  return formatOutcome(left, cwd).localeCompare(formatOutcome(right, cwd));
-}
-function unchangedCountsByPath(outcomes) {
-  const byPath = /* @__PURE__ */ new Map();
-  for (const outcome of outcomes) {
-    if (outcome.kind !== "unchanged") continue;
-    const counts = byPath.get(outcome.path) ?? /* @__PURE__ */ new Map();
-    counts.set(outcome.severity, (counts.get(outcome.severity) ?? 0) + outcome.count);
-    byPath.set(outcome.path, counts);
-  }
-  return byPath;
-}
-function unchangedSummaryLines(unchanged, reported, cwd) {
-  return [...unchanged].map(([path, counts]) => {
-    const listed = reported.filter(
-      (outcome) => outcome.kind === "diagnostic" && outcome.diagnostic.path === path
-    ).length;
-    const display = lspDisplayPath(cwd, path);
-    const countsText = lspSeverityCountsText(counts);
-    return listed === 0 ? `${display}: no new diagnostics (unchanged: ${countsText})` : `${display}: ${listed} new; unchanged: ${countsText}`;
-  });
-}
-function cleanPathsLine(paths, reported, unchangedPaths, cwd) {
-  const pathsWithFindings = /* @__PURE__ */ new Set([
-    ...reported.flatMap(
-      (outcome) => outcome.kind === "diagnostic" ? [lspDisplayPath(cwd, outcome.diagnostic.path)] : []
-    ),
-    ...[...unchangedPaths].map((path) => lspDisplayPath(cwd, path))
-  ]);
-  const displayed = [...new Set(paths.map((path) => lspDisplayPath(cwd, path)))].filter((path) => !pathsWithFindings.has(path)).sort((left, right) => left.localeCompare(right));
-  if (displayed.length === 0) return [];
-  return [`no diagnostics: ${displayed.join(", ")}`];
-}
-function formatPostEditDiagnostics(outcomes, cwd, omittedHints = 0) {
-  const omittedNote = omittedHints > 0 ? `${omittedHints} ${omittedHints === 1 ? "hint" : "hints"} omitted` : "";
-  const clean = [];
-  const reported = [];
-  for (const outcome of outcomes) {
-    if (outcome.kind === "no_diagnostics") clean.push(outcome.path);
-    else if (outcome.kind !== "unchanged") reported.push(outcome);
-  }
-  const unchanged = unchangedCountsByPath(outcomes);
-  if (reported.length === 0) {
-    const total = /* @__PURE__ */ new Map();
-    for (const counts of unchanged.values()) {
-      for (const [severity, count] of counts)
-        total.set(severity, (total.get(severity) ?? 0) + count);
-    }
-    const notes = [
-      ...total.size === 0 ? [] : [`unchanged: ${lspSeverityCountsText(total)}`],
-      ...omittedNote === "" ? [] : [omittedNote]
-    ];
-    const head = total.size === 0 ? "no diagnostics" : "no new diagnostics";
-    return `
-
-LSP diagnostics: ${head}${notes.length === 0 ? "" : ` (${notes.join("; ")})`}`;
-  }
-  const findings = reported.filter((outcome) => outcome.kind === "diagnostic");
-  const others = reported.filter((outcome) => outcome.kind !== "diagnostic");
-  const lines = [
-    ...findings.sort((left, right) => compareOutcomes(left, right, cwd)).map((outcome) => formatOutcome(outcome, cwd)),
-    ...[
-      ...others.map((outcome) => formatOutcome(outcome, cwd)),
-      ...unchangedSummaryLines(unchanged, reported, cwd)
-    ].sort((left, right) => left.localeCompare(right)),
-    ...cleanPathsLine(clean, reported, unchanged.keys(), cwd),
-    ...omittedNote === "" ? [] : [omittedNote]
-  ];
-  return `
-
-LSP diagnostics
-${lines.join("\n")}`;
-}
-var DEPENDENT_HEADING = "LSP diagnostics in dependent files (new errors only)";
-function formatDependentDiagnostics(report, cwd) {
-  const errors = report.outcomes.filter((outcome) => outcome.kind === "diagnostic").toSorted((left, right) => compareOutcomes(left, right, cwd)).map((outcome) => formatOutcome(outcome, cwd));
-  const unchecked = report.scanTimedOut ? ["dependent files not checked: the scan ran out of time"] : report.omittedFiles > 0 ? [
-    `${report.omittedFiles} dependent ${report.omittedFiles === 1 ? "file" : "files"} not checked`
-  ] : [];
-  const lines = [...errors, ...unchecked];
-  return lines.length === 0 ? "" : `
-
-${DEPENDENT_HEADING}
-${lines.join("\n")}`;
-}
-var HINT_SEVERITY = 4;
-function omitHintOutcomes(outcomes) {
-  const kept = [];
-  const hintPaths = /* @__PURE__ */ new Set();
-  let omittedHints = 0;
-  for (const outcome of outcomes) {
-    if (outcome.kind === "diagnostic" && outcome.diagnostic.severity === HINT_SEVERITY) {
-      omittedHints++;
-      hintPaths.add(outcome.diagnostic.path);
-    } else if (outcome.kind === "unchanged" && outcome.severity === HINT_SEVERITY) {
-      hintPaths.add(outcome.path);
-    } else kept.push(outcome);
-  }
-  const accountedPaths = new Set(
-    kept.flatMap(
-      (outcome) => outcome.kind === "diagnostic" ? [outcome.diagnostic.path] : outcome.kind === "no_diagnostics" || outcome.kind === "unchanged" ? [outcome.path] : []
-    )
-  );
-  for (const path of hintPaths) {
-    if (!accountedPaths.has(path)) kept.push({ kind: "no_diagnostics", path });
-  }
-  return { outcomes: kept, omittedHints };
-}
-function settleBaselineOutcomes(outcomes) {
-  const listed = new Set(
-    outcomes.flatMap(
-      (outcome) => outcome.kind === "diagnostic" ? [`${outcome.diagnostic.path}\0${outcome.diagnostic.serverId}`] : []
-    )
-  );
-  const unchanged = /* @__PURE__ */ new Map();
-  const settled = [];
-  for (const outcome of outcomes) {
-    if (outcome.kind === "no_baseline") {
-      if (listed.has(`${outcome.path}\0${outcome.serverId}`)) settled.push(outcome);
-    } else if (outcome.kind === "unchanged") {
-      const key = `${outcome.path}\0${outcome.severity}`;
-      const merged = unchanged.get(key);
-      unchanged.set(
-        key,
-        merged === void 0 ? outcome : { ...merged, count: merged.count + outcome.count }
-      );
-    } else settled.push(outcome);
-  }
-  return [...settled, ...unchanged.values()];
-}
-async function appendPostEditDiagnostics(event, diagnostics, cwd, options = {}) {
-  const extracted = extractPostEditDiagnosticPaths(event);
-  if (extracted === void 0) return void 0;
-  const fresh = await diagnostics(extracted.paths);
-  const compared = options.preEditBaseline === void 0 ? fresh : await options.preEditBaseline(fresh);
-  const shown = compared.filter(isShownOutcome);
-  const { outcomes: filtered, omittedHints } = options.includeHints ? { outcomes: shown, omittedHints: 0 } : omitHintOutcomes(shown);
-  const outcomes = [
-    ...extracted.warnings.map((message) => ({
-      kind: "warning",
-      message
-    })),
-    ...settleBaselineOutcomes(filtered)
-  ];
-  const dependents = await options.dependentDiagnostics?.(extracted.paths);
-  const dependentText = dependents === void 0 ? "" : formatDependentDiagnostics(dependents, cwd);
-  if (outcomes.length === 0 && dependentText === "") return void 0;
-  const mainText = outcomes.length === 0 ? "" : formatPostEditDiagnostics(outcomes, cwd, omittedHints);
-  const patch = {
-    content: [...event.content, { type: "text", text: `${mainText}${dependentText}` }],
-    details: event.details,
-    structuredContent: event.structuredContent,
-    isError: event.isError,
-    outcomes: [...outcomes, ...dependentText === "" ? [] : dependents?.outcomes ?? []]
-  };
-  return event.usage === void 0 ? patch : { ...patch, usage: event.usage };
-}
-
-// src/lsp-post-edit-diagnostics-rendering.ts
-import { relative as relative3 } from "node:path";
-import { Text as Text2 } from "@earendil-works/pi-tui";
-import { Type as Type7 } from "typebox";
-import { Value as Value7 } from "typebox/value";
-var POST_EDIT_DIAGNOSTICS_ENTRY_TYPE = "pi-lsp-post-edit-diagnostics";
-var PostEditDiagnosticsEntryDataSchema = Type7.Object(
-  {
-    cwd: Type7.String({ minLength: 1 }),
-    outcomes: Type7.Array(PostEditDiagnosticOutcomeSchema)
-  },
-  { additionalProperties: false }
-);
-function isReportablePostEditDiagnosticOutcome(outcome) {
-  return outcome.kind !== "no_diagnostics" && outcome.kind !== "no_configured_server";
-}
-function diagnosticSeverity(severity) {
-  switch (lspSeverityName(severity)) {
-    case "error":
-      return "error";
-    case "warning":
-      return "warning";
-    case "info":
-      return "info";
-    case "hint":
-      return "hint";
-    default:
-      return "diagnostic";
-  }
-}
-function severityColor(severity) {
-  switch (severity) {
-    case "error":
-      return "error";
-    case "warning":
-      return "warning";
-    case "info":
-      return "accent";
-    case "hint":
-    case "diagnostic":
-      return "muted";
-  }
-}
-function pluralizedCount(count, singular, plural = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-function entrySummary(data, theme) {
-  const counts = /* @__PURE__ */ new Map();
-  const files = /* @__PURE__ */ new Set();
-  let adapterWarnings = 0;
-  let timeouts = 0;
-  let serverIssues = 0;
-  let unchanged = 0;
-  for (const outcome of data.outcomes) {
-    switch (outcome.kind) {
-      case "diagnostic": {
-        const severity = diagnosticSeverity(outcome.diagnostic.severity);
-        counts.set(severity, (counts.get(severity) ?? 0) + 1);
-        files.add(outcome.diagnostic.path);
-        break;
-      }
-      case "timeout":
-        timeouts++;
-        files.add(outcome.path);
-        break;
-      case "unavailable_server":
-        serverIssues++;
-        files.add(outcome.path);
-        break;
-      case "unchanged":
-        unchanged += outcome.count;
-        files.add(outcome.path);
-        break;
-      case "no_baseline":
-        files.add(outcome.path);
-        break;
-      case "warning":
-        adapterWarnings++;
-        break;
-      case "no_diagnostics":
-      case "no_configured_server":
-        break;
-    }
-  }
-  const warnings = (counts.get("warning") ?? 0) + adapterWarnings;
-  const metrics = [
-    [counts.get("error") ?? 0, "error", "errors", "error"],
-    [warnings, "warning", "warnings", "warning"],
-    [counts.get("info") ?? 0, "info", "info", "accent"],
-    [counts.get("hint") ?? 0, "hint", "hints", "muted"],
-    [counts.get("diagnostic") ?? 0, "diagnostic", "diagnostics", "muted"],
-    [timeouts, "timeout", "timeouts", "warning"],
-    [serverIssues, "server issue", "server issues", "warning"],
-    [unchanged, "unchanged", "unchanged", "muted"]
-  ];
-  return joinInline(theme, [
-    ...metrics.filter(([count]) => count > 0).map(
-      ([count, singular, plural, color]) => theme.fg(color, pluralizedCount(count, singular, plural))
-    ),
-    theme.fg("muted", pluralizedCount(files.size, "file"))
-  ]);
-}
-function displayPath(cwd, path) {
-  const relativePath = relative3(cwd, path);
-  return relativePath !== "" && !relativePath.startsWith("..") ? relativePath : path;
-}
-function outcomePath(outcome) {
-  return outcome.kind === "diagnostic" ? outcome.diagnostic.path : outcome.kind === "warning" ? void 0 : outcome.path;
-}
-function compareReportableOutcomes(left, right) {
-  const leftPath = outcomePath(left) ?? "";
-  const rightPath = outcomePath(right) ?? "";
-  if (leftPath !== rightPath) return leftPath.localeCompare(rightPath);
-  if (left.kind === "diagnostic" && right.kind === "diagnostic") {
-    return left.diagnostic.severity - right.diagnostic.severity || left.diagnostic.line - right.diagnostic.line || left.diagnostic.character - right.diagnostic.character || left.diagnostic.serverId.localeCompare(right.diagnostic.serverId);
-  }
-  if (left.kind === "diagnostic") return -1;
-  if (right.kind === "diagnostic") return 1;
-  if (left.kind === "unchanged" && right.kind === "unchanged") {
-    return left.severity - right.severity;
-  }
-  if (left.kind === "unchanged") return 1;
-  if (right.kind === "unchanged") return -1;
-  return left.kind.localeCompare(right.kind);
-}
-function diagnosticLine(outcome, theme) {
-  const diagnostic = outcome.diagnostic;
-  const severity = diagnosticSeverity(diagnostic.severity);
-  const origin = lspDiagnosticOrigin(diagnostic.source, diagnostic.code);
-  const server = origin === void 0 ? diagnostic.serverId : `${diagnostic.serverId} ${origin}`;
-  return `${theme.fg(severityColor(severity), lspRangeText(diagnostic))}  ${theme.fg("customMessageText", diagnostic.message)}  ${theme.fg("muted", server)}`;
-}
-function unavailableLine(outcome, theme) {
-  const label = outcome.kind === "timeout" ? "Diagnostics timed out" : outcome.kind === "no_baseline" ? "No pre-edit baseline; all findings listed" : "Server unavailable";
-  return `${theme.fg("warning", label)}${outcome.serverId === void 0 ? "" : `  ${theme.fg("muted", outcome.serverId)}`}`;
-}
-function unchangedLine(outcomes, theme) {
-  const counts = /* @__PURE__ */ new Map();
-  for (const { severity, count } of outcomes) {
-    counts.set(severity, (counts.get(severity) ?? 0) + count);
-  }
-  return theme.fg("muted", `unchanged: ${lspSeverityCountsText(counts)}`);
-}
-function outcomeLines(data, theme) {
-  const lines = [];
-  const reportable = data.outcomes.filter(isReportablePostEditDiagnosticOutcome).sort(compareReportableOutcomes);
-  const outcomesByPath = /* @__PURE__ */ new Map();
-  const warnings = [];
-  for (const outcome of reportable) {
-    if (outcome.kind === "warning") {
-      warnings.push(outcome);
-      continue;
-    }
-    const path = outcomePath(outcome);
-    if (path === void 0) continue;
-    const entries = outcomesByPath.get(path) ?? [];
-    entries.push(outcome);
-    outcomesByPath.set(path, entries);
-  }
-  for (const [path, outcomes] of outcomesByPath) {
-    const dependent = outcomes.some(
-      (outcome) => outcome.kind === "diagnostic" && outcome.diagnostic.dependent === true
-    );
-    lines.push(
-      `${theme.fg("accent", displayPath(data.cwd, path))}${dependent ? `  ${theme.fg("muted", "dependent file")}` : ""}`
-    );
-    for (const outcome of outcomes) {
-      if (outcome.kind === "warning" || outcome.kind === "unchanged") continue;
-      lines.push(
-        outcome.kind === "diagnostic" ? diagnosticLine(outcome, theme) : unavailableLine(outcome, theme)
-      );
-    }
-    const unchanged = outcomes.filter((outcome) => outcome.kind === "unchanged");
-    if (unchanged.length > 0) lines.push(unchangedLine(unchanged, theme));
-  }
-  if (warnings.length > 0) {
-    lines.push(theme.fg("warning", "Warnings"));
-    for (const warning of warnings) lines.push(theme.fg("customMessageText", warning.message));
-  }
-  return lines;
-}
-function createPostEditDiagnosticsEntryData(cwd, outcomes) {
-  const reportable = outcomes.filter(isReportablePostEditDiagnosticOutcome);
-  return reportable.length === 0 ? void 0 : Value7.Parse(PostEditDiagnosticsEntryDataSchema, { cwd, outcomes: reportable });
-}
-function renderPostEditDiagnosticsEntry(data, options, theme) {
-  const outcomes = new Text2(outcomeLines(data, theme).join("\n"), 0, 0);
-  const heading = joinInline(theme, [
-    theme.fg("customMessageText", "edit diagnostics"),
-    entrySummary(data, theme)
-  ]);
-  return customMessageBox(theme, { outputPad: options.outputPad ?? 1, source: "lsp", heading }, [
-    new CollapsedPreview(theme, outcomes, {
-      limit: COLLAPSED_LINES.fallback,
-      expanded: options.expanded
-    })
-  ]);
-}
-
-// src/lsp-command.ts
-import { parseArgs } from "node:util";
-function knownLspServerRoots(manager, serverId) {
-  return manager.getStatus().servers.filter((server) => server.serverId === serverId).flatMap((server) => server.rootPath === void 0 ? [] : [server.rootPath]);
-}
-function notifyLspCommand(context, message, level) {
-  const body = message.replace(/^Pi LSP:\s*/u, "");
-  const text = level === "info" ? body : noticeText("LSP", body);
-  if (context.hasUI) context.ui.notify(text, level);
-  else process.stderr.write(`${text}
-`);
-}
-function lspSharedWithSessionsText(otherSessions) {
-  return `shared with ${otherSessions} other session${otherSessions === 1 ? "" : "s"}`;
-}
-function statusLabel(server, manager) {
-  const enablement = manager.getEnablement(server.serverId);
-  return `${server.serverId} \u2014 ${server.state}${server.rootPath === void 0 ? "" : ` \u2014 ${server.rootPath}`} \u2014 ${enablement.enabled ? "enabled" : "disabled"} (${enablement.scope})${server.error === void 0 ? "" : ` \u2014 ${server.error}`}${server.sharedWithSessions === void 0 ? "" : ` \u2014 ${lspSharedWithSessionsText(server.sharedWithSessions)}`}`;
-}
-function formatLspCommandStatus(manager) {
-  const status = manager.getStatus();
-  return [
-    status.servers.length === 0 ? "No configured Server Definitions." : "LSP servers:",
-    ...status.servers.map((server) => statusLabel(server, manager)),
-    ...status.warnings
-  ].join("\n");
-}
-async function selectLspCommand(manager, context, isCurrent) {
-  const rows = new Map(
-    manager.getStatus().servers.map((server2) => [statusLabel(server2, manager), server2])
-  );
-  if (rows.size === 0) {
-    notifyLspCommand(context, "No configured Server Definitions.", "info");
-    return void 0;
-  }
-  const selected = await context.ui.select("Pi LSP: select a server", [...rows.keys()]);
-  if (selected === void 0 || !isCurrent()) return void 0;
-  const server = rows.get(selected);
-  if (server === void 0) return void 0;
-  const actions = server.rootPath === void 0 ? ["enable", "disable"] : ["stop", "enable", "disable"];
-  const action = await context.ui.select(
-    `${server.serverId}: stop this root, or enable/disable all roots`,
-    actions
-  );
-  if (action === void 0 || !isCurrent()) return void 0;
-  if (action === "stop" && server.rootPath !== void 0)
-    return { action, serverId: server.serverId, rootPath: server.rootPath };
-  if (action !== "enable" && action !== "disable") return void 0;
-  const scope = await context.ui.select(`${action} ${server.serverId}: scope`, [
-    "session",
-    "project",
-    "global"
-  ]);
-  if (!isCurrent() || scope !== "session" && scope !== "project" && scope !== "global")
-    return void 0;
-  return { action, serverId: server.serverId, scope };
-}
-function quoteCommandToken(value, preferred) {
-  if (preferred === "'") return `'${value.replaceAll("'", "'\\''")}'`;
-  return preferred === '"' || /[\s"'\\]/u.test(value) ? `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"` : value;
-}
-function completeLspCommandArguments(prefix, manager) {
-  const normalized = prefix.trimStart();
-  const actionMatch = /^(stop|enable|disable)\s+/u.exec(normalized);
-  let candidates = [];
-  if (actionMatch === null) {
-    candidates = ["stop", "enable", "disable"].map((value) => ({ value, label: value }));
-  } else if (manager !== void 0) {
-    const actionPrefix = actionMatch[0];
-    const argument = normalized.slice(actionPrefix.length);
-    const status = manager.getStatus();
-    for (const serverId of new Set(status.servers.map((server) => server.serverId))) {
-      const id = quoteCommandToken(serverId, argument[0]);
-      const serverPrefix = `${actionPrefix}${id}`;
-      if (normalized.startsWith(`${serverPrefix} `)) {
-        const tail = normalized.slice(serverPrefix.length + 1);
-        const values = actionMatch[1] === "stop" ? knownLspServerRoots(manager, serverId) : ["--global", "--project"];
-        candidates.push(
-          ...values.map((value) => ({
-            value: `${serverPrefix} ${quoteCommandToken(value, tail[0])}`,
-            label: value
-          }))
-        );
-      } else {
-        const enablement = manager.getEnablement(serverId);
-        candidates.push({
-          value: serverPrefix,
-          label: serverId,
-          description: `${enablement.enabled ? "enabled" : "disabled"} (${enablement.scope})`
-        });
-      }
-    }
-  }
-  const matches = candidates.filter((item) => item.value.startsWith(normalized));
-  return matches.length === 0 ? null : matches;
-}
-var USAGE = "Pi LSP: usage: /lsp stop <server-id> [root] | enable|disable <server-id> [--global|--project]";
-function commandTokens(args) {
-  const tokens = [];
-  let token = "";
-  let quote = "";
-  let started = false;
-  for (let index = 0; index < args.length; index += 1) {
-    const character = args[index] ?? "";
-    if (character === "\\" && quote !== "'") {
-      const next = args[index + 1];
-      if (next === void 0) throw new Error(`${USAGE}
-Trailing escape.`);
-      if (/[\s\\"']/u.test(next)) {
-        token += next;
-        index += 1;
-      } else token += character;
-    } else if (quote !== "") {
-      if (character === quote) quote = "";
-      else token += character;
-    } else if (character === "'" || character === '"') {
-      quote = character;
-    } else if (/\s/u.test(character)) {
-      if (started) tokens.push(token);
-      token = "";
-      started = false;
-      continue;
-    } else token += character;
-    started = true;
-  }
-  if (quote !== "") throw new Error(`${USAGE}
-Unclosed quote.`);
-  if (started) tokens.push(token);
-  return tokens;
-}
-function parseLspCommandArguments(args) {
-  const { values, positionals, tokens } = parseArgs({
-    args: commandTokens(args),
-    options: { global: { type: "boolean" }, project: { type: "boolean" } },
-    allowPositionals: true,
-    strict: true,
-    tokens: true
-  });
-  const [action, serverId, rootPath, ...rest] = positionals;
-  if (!serverId || rootPath === "" || rest.length > 0 || tokens.filter((token) => token.kind === "option").length > 1) {
-    throw new Error(USAGE);
-  }
-  if (action === "stop" && !values.global && !values.project) {
-    return rootPath === void 0 ? { action, serverId } : { action, serverId, rootPath };
-  }
-  if ((action === "enable" || action === "disable") && rootPath === void 0) {
-    return {
-      action,
-      serverId,
-      scope: values.global ? "global" : values.project ? "project" : "session"
-    };
-  }
-  throw new Error(USAGE);
-}
-
-// ../pi-utils/src/locked-file-update.ts
-var import_proper_lockfile = __toESM(require_proper_lockfile(), 1);
-import { randomUUID as randomUUID2 } from "node:crypto";
-import {
-  closeSync,
-  fchmodSync,
-  fsyncSync,
-  lstatSync,
-  mkdirSync,
-  openSync,
-  readFileSync as readFileSync2,
-  realpathSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync
-} from "node:fs";
-import { basename as basename2, dirname as dirname3, join as join2 } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
-var LOCK_ATTEMPTS = 100;
-var LOCK_RETRY_DELAY_MS = 20;
-var NEW_FILE_MODE = 384;
-async function acquireLock(path) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return (0, import_proper_lockfile.lockSync)(path, { realpath: false });
-    } catch (cause) {
-      const locked = cause instanceof Error && "code" in cause && cause.code === "ELOCKED";
-      if (!locked || attempt >= LOCK_ATTEMPTS) throw cause;
-      await delay(LOCK_RETRY_DELAY_MS);
-    }
-  }
-}
-async function updateFileLocked(path, update, options = {}) {
-  mkdirSync(dirname3(path), { recursive: true, mode: 448 });
-  const release = await acquireLock(path);
-  try {
-    const file = lstatSync(path, { throwIfNoEntry: false });
-    const target = file?.isSymbolicLink() === true ? realpathSync(path) : path;
-    const next = update(file === void 0 ? void 0 : readFileSync2(target, "utf8"));
-    if (next === void 0) return false;
-    const mode = options.mode ?? (file === void 0 ? NEW_FILE_MODE : statSync(target).mode & 4095);
-    const temporaryPath = join2(dirname3(target), `.${basename2(target)}.${randomUUID2()}.tmp`);
-    try {
-      const handle = openSync(temporaryPath, "wx", mode);
-      try {
-        writeFileSync(handle, next, "utf8");
-        fchmodSync(handle, mode);
-        fsyncSync(handle);
-      } finally {
-        closeSync(handle);
-      }
-      renameSync(temporaryPath, target);
-    } finally {
-      rmSync(temporaryPath, { force: true });
-    }
-    return true;
-  } finally {
-    release();
-  }
-}
-
-// src/lsp-settings-store.ts
-import { resolve as resolve3 } from "node:path";
-import { Type as Type8 } from "typebox";
-import { Value as Value8 } from "typebox/value";
-var SettingsDocumentSchema = Type8.Object({
-  lsp: Type8.Optional(
-    Type8.Object({
-      enablement: Type8.Optional(
-        Type8.Record(Type8.String({ pattern: "^[\\s\\S]+$" }), Type8.Boolean(), {
-          additionalProperties: false
-        })
-      )
-    })
-  )
-});
-async function writeLspEnablement(input) {
-  if (input.scope === "project" && !input.projectTrusted) {
-    throw new Error("Pi LSP: cannot modify settings in an untrusted project");
-  }
-  if (input.serverId.length === 0) throw new Error("Pi LSP: server ID must not be empty");
-  const settingsPath = input.scope === "global" ? resolve3(input.agentDirectory, "settings.json") : resolve3(input.cwd, ".pi/settings.json");
-  await updateFileLocked(settingsPath, (current) => {
-    const bom = current?.startsWith("\uFEFF") === true ? "\uFEFF" : "";
-    const parsed = current === void 0 ? {} : JSON.parse(current.slice(bom.length));
-    if (!Value8.Check(SettingsDocumentSchema, parsed)) {
-      throw new Error(`Pi LSP: invalid settings document or lsp.enablement in ${settingsPath}`);
-    }
-    if (parsed.lsp?.enablement?.[input.serverId] === input.enabled) return void 0;
-    parsed.lsp = {
-      ...parsed.lsp,
-      enablement: { ...parsed.lsp?.enablement, [input.serverId]: input.enabled }
-    };
-    return `${bom}${JSON.stringify(parsed, void 0, 2)}
-`;
-  });
-}
 
 // src/lsp-session-files.ts
 import { chmod, mkdir as mkdir2, mkdtemp, rm as rm2, writeFile as writeFile2 } from "node:fs/promises";
@@ -16001,7 +15993,7 @@ function lspOperationCall(operation, parameters) {
   return { operation, ...parameters };
 }
 function absoluteLspFilePath(filePath, context) {
-  return resolve5(context.cwd, normalizeLspFilePath(filePath));
+  return resolve5(context.cwd, filePath);
 }
 async function documentFilePath(filePath, context) {
   const absolutePath = absoluteLspFilePath(filePath, context);
@@ -16958,14 +16950,14 @@ async function executeLspOperation(dependencies, parameters, context, signal) {
   }
 }
 var LSP_TOOL_RULES = [
-  "Lines and characters, in arguments and results, are one-based and count Unicode code points. Paths may start with @.",
+  "Lines and characters, in arguments and results, are one-based and count Unicode code points.",
   "Location results list one `path:line:col  <source line>` line per location, with paths relative to the working directory (absolute outside it).",
   "Reads and lsp_code_actions query every matching server unless server_id narrows them; lsp_rename and lsp_format_* need server_id when several servers match.",
   "Model-visible output is limited to 2,000 lines or 50 KB; the complete output is saved as a Result Spill file named in the result. Structured results are capped at 1 MiB; a larger one is bounded, and truncated and spill_path then name the complete output.",
   "lsp_rename, lsp_code_actions, and lsp_format_* only create Workspace Edit Previews. Nothing changes until lsp_apply applies a preview_id.",
   'lsp_apply resolves to state "partial_failure" with an error result when rollback leaves files changed; changed_paths lists them.'
 ];
-var LSP_TOOL_GUIDELINE = "Use the lsp_* tools for semantic code navigation and diagnostics. Their lines and characters, in arguments and results, are one-based Unicode code points, and paths may start with @. Location results list one path:line:col line per location, with paths relative to the working directory. Output over 2,000 lines or 50 KB is cut, and the complete output is saved to the Result Spill file named in the result. Where available, lsp_rename, lsp_code_actions, and lsp_format_* only create Workspace Edit Previews; call lsp_apply with a preview_id to change files.";
+var LSP_TOOL_GUIDELINE = "Use the lsp_* tools for semantic code navigation and diagnostics. Their lines and characters, in arguments and results, are one-based Unicode code points. Location results list one path:line:col line per location, with paths relative to the working directory. Output over 2,000 lines or 50 KB is cut, and the complete output is saved to the Result Spill file named in the result. Where available, lsp_rename, lsp_code_actions, and lsp_format_* only create Workspace Edit Previews; call lsp_apply with a preview_id to change files.";
 var LSP_TOOL_NAMESPACE = {
   name: "lsp",
   // Pi renders the namespace description once under `## lsp` in both codemode modes, so the shared
@@ -17570,7 +17562,7 @@ var ManagerPostEditDiagnosticsRunner = class {
   } = {}) {
     const outcomes = [];
     for (const { path } of paths) {
-      const filePath = resolve6(this.session.cwd, normalizeLspFilePath(path));
+      const filePath = resolve6(this.session.cwd, path);
       const result = await this.session.manager.runRead(
         filePath,
         void 0,
@@ -17624,7 +17616,7 @@ async function preEditTarget(event, cwd) {
   if (!Value22.Check(Type21.Object({ path: Type21.String() }, { additionalProperties: true }), input)) {
     return void 0;
   }
-  const path = resolve6(cwd, normalizeLspFilePath(input.path));
+  const path = resolve6(cwd, input.path);
   try {
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
       await readFile5(path)
@@ -17699,9 +17691,7 @@ async function appendSessionPostEditDiagnostics(event, session, context, work) {
     includeHints: session.includeHintDiagnostics,
     preEditBaseline: work === void 0 ? void 0 : async (outcomes) => compareWithPreEditBaseline(work.baseline, outcomes, runner.texts),
     dependentDiagnostics: dependents === void 0 ? void 0 : async (paths) => {
-      const changed = new Set(
-        paths.map(({ path }) => resolve6(session.cwd, normalizeLspFilePath(path)))
-      );
+      const changed = new Set(paths.map(({ path }) => resolve6(session.cwd, path)));
       const files = dependents.files.filter((file) => !changed.has(file));
       const { outcomes, texts } = await pullDependentFiles(runner, files);
       return newDependentErrors(dependents, files, outcomes, texts);
@@ -17841,7 +17831,7 @@ var PiLspLifecycleController = class {
       }
       if (command.action === "stop") {
         const roots = knownLspServerRoots(session.manager, command.serverId);
-        let rootPath = command.rootPath === void 0 ? roots[0] : resolve6(session.cwd, normalizeLspFilePath(command.rootPath));
+        let rootPath = command.rootPath === void 0 ? roots[0] : resolve6(session.cwd, command.rootPath);
         if (command.rootPath === void 0 && roots.length > 1) {
           if (!context.hasUI)
             throw new Error(
